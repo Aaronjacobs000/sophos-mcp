@@ -838,7 +838,7 @@ Args:
         settings: z.record(z.string(), z.unknown()).optional().describe("Policy settings object"),
         ...assignmentInputSchema,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ tenant_id, name, type, enabled, priority, settings, ...assignmentArgs }) => {
       const resolvedTenantId = tenantResolver.resolveTenantId(tenant_id);

@@ -424,12 +424,14 @@ test("the AI Defense tools: names fit, reads are read-only, writes carry their g
     "sophos_fusion_ai_defense_delete_policy",
     "sophos_fusion_ai_defense_disable_policy",
     "sophos_fusion_ai_defense_update_settings",
+    "sophos_fusion_ai_defense_create_policy",
+    "sophos_fusion_ai_defense_enable_policy",
+    "sophos_fusion_ai_defense_move_policy",
+    "sophos_fusion_ai_defense_reorder_policies",
   ]) {
     assert.equal(byName.get(name).annotations.destructiveHint, true, `${name} is marked destructive`);
   }
-  for (const name of ["sophos_fusion_ai_defense_create_policy", "sophos_fusion_ai_defense_enable_policy", "sophos_fusion_ai_defense_clone_policy"]) {
-    assert.equal(byName.get(name).annotations.destructiveHint, false, `${name} is not destructive`);
-  }
+  assert.equal(byName.get("sophos_fusion_ai_defense_clone_policy").annotations.destructiveHint, false, "a clone starts disabled");
 
   const update = byName.get("sophos_fusion_ai_defense_update_policy");
   assert.ok(update.inputSchema.required.includes("version"), "update_policy requires version");

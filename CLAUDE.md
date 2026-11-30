@@ -124,6 +124,7 @@ Helper functions in `src/tools/helpers.ts`:
 6. Fusion tools take the `sophos_fusion_` prefix, name the severity scale a field uses, give one working QL example where a query is accepted, and batch ID lookups (the rate limit is per credential and shared with the Central tools)
 7. Update the count in `test/tool-registration.test.mjs` and run `npm test`
 8. Put a tool annotated `readOnlyHint: true` in `READ_ONLY_TOOLS` or, with the reason, `READ_ONLY_EXCLUDED` (`src/read-only.ts`), and update the counts in `test/read-only-mode.test.mjs`. A read tool that POSTs also needs its path in `READ_ONLY_POST_PATHS`
+9. A write is `destructiveHint: true` unless it only adds: it changes, replaces or removes nothing that exists, moves no existing member and weakens no protection (an exclusion, an allow entry, a release or a trusted CA is destructive). A write left at `destructiveHint: false` needs an entry, with the reason, in `ADDITIVE_TOOLS` (`test/tool-annotations.test.mjs`); a change verb in the name or a PUT, PATCH or DELETE in its block fails that test whatever the list says
 
 Schemas are zod 4. ID arguments use `z.string().guid()`, never `.uuid()`: zod 4's `uuid` enforces the RFC 4122 version and variant digits, and Sophos IDs do not all carry them (built-in role IDs, some XDR query IDs and some Fusion reference data IDs). Never import `zod/v3`: it keeps the code GHSA-mrhx-c7xc-m3w5 is about.
 

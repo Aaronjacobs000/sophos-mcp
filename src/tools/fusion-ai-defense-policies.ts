@@ -794,7 +794,7 @@ Returns:
           .describe("Must be true for kind TENANT_BASE: the base policy can't be disabled or deleted afterwards"),
         tenant_id: tenantIdField,
       },
-      annotations: WRITE,
+      annotations: DESTRUCTIVE,
     },
     withErrorHandling(async (args) => {
       if (args.kind === "TENANT_BASE" && args.confirm_base_policy !== true) {
@@ -966,7 +966,7 @@ Returns:
         policy_id: policyIdField.describe("Policy UUID"),
         tenant_id: tenantIdField,
       },
-      annotations: { ...WRITE, idempotentHint: true },
+      annotations: { ...DESTRUCTIVE, idempotentHint: true },
     },
     withErrorHandling(async ({ policy_id, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -1044,7 +1044,7 @@ Returns:
         after_policy_id: policyIdField.optional().describe("Anchor policy UUID; omit for the top"),
         tenant_id: tenantIdField,
       },
-      annotations: WRITE,
+      annotations: DESTRUCTIVE,
     },
     withErrorHandling(async ({ policy_id, after_policy_id, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -1082,7 +1082,7 @@ Returns:
         policy_ids: z.array(policyIdField).min(1).max(1000).describe("Every reorderable policy UUID, in order"),
         tenant_id: tenantIdField,
       },
-      annotations: { ...WRITE, idempotentHint: true },
+      annotations: { ...DESTRUCTIVE, idempotentHint: true },
     },
     withErrorHandling(async ({ policy_ids, tenant_id }) => {
       if (new Set(policy_ids).size !== policy_ids.length) {

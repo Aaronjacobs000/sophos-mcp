@@ -273,7 +273,7 @@ Args:
         submit_to_labs: z.boolean().optional().describe("Report to SophosLabs as false positives"),
         tenant_id: tenantIdSchema,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async (a) => {
       const tenantId = tenantResolver.resolveTenantId(a.tenant_id);
@@ -346,7 +346,7 @@ Args:
         for_recipients: recipientsSchema,
         tenant_id: tenantIdSchema,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ message_id, attachments, for_recipients, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -380,7 +380,7 @@ Args:
         for_recipients: recipientsSchema,
         tenant_id: tenantIdSchema,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ message_id, attachments, for_recipients, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -534,7 +534,7 @@ Args:
   - for_recipients (array, optional): Release only to these recipients.
   - tenant_id (string, optional): Tenant ID. Required for partner/org callers.`,
       inputSchema: { message_ids: messageIdsSchema, for_recipients: recipientsSchema, tenant_id: tenantIdSchema },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ message_ids, for_recipients, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -814,7 +814,7 @@ Args:
         name: z.string().max(256).describe("New display name"),
         tenant_id: tenantIdSchema,
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     withErrorHandling(async ({ mailbox_id, name, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);

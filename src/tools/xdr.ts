@@ -269,7 +269,7 @@ Args:
         run_id: z.string().guid().describe("Run ID to cancel"),
         tenant_id: z.string().guid().optional().describe("Tenant ID. Required for partner/org callers."),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     withErrorHandling(async ({ run_id, tenant_id }) => {
       const resolvedTenantId = tenantResolver.resolveTenantId(tenant_id);

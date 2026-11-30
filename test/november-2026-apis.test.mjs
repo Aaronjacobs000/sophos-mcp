@@ -238,7 +238,7 @@ test("the new tools' descriptions carry the warnings", async () => {
     const bulk = byName.get("sophos_bulk_change_endpoint_group");
     assert.match(bulk.description, /null to remove the endpoints/);
     assert.match(bulk.description, /synced from Active Directory/);
-    assert.deepEqual(bulk.annotations, { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+    assert.deepEqual(bulk.annotations, { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true });
     const helm = byName.get("sophos_get_helm_values");
     assert.match(helm.description, /Returns a secret/);
     assert.match(helm.description, /mcsToken/);

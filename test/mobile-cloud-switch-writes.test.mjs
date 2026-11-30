@@ -234,7 +234,7 @@ test("every tool that replaces state with a PUT or replaces a list is marked des
   try {
     const { tools } = await h.mcp.listTools();
     const rename = tools.find((t) => t.name === "sophos_update_cloud_security_profile");
-    assert.equal(rename.annotations.destructiveHint, false, "a rename replaces nothing else");
+    assert.equal(rename.annotations.destructiveHint, true, "a rename replaces the old name");
     assert.match(rename.description, /changes only the name/);
   } finally {
     await h.close();

@@ -721,7 +721,7 @@ Args:
   - certificate (string): PEM CA certificate including the BEGIN and END lines (300 to 32000 characters).
   - tenant_id (string, optional): Tenant ID. Required for partner/org callers.`,
       inputSchema: { certificate: pemSchema, tenant_id: tenantIdSchema },
-      annotations: ADD,
+      annotations: { ...ADD, destructiveHint: true },
     },
     withErrorHandling(async ({ certificate, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
