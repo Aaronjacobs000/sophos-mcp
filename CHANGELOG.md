@@ -2,7 +2,7 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
-## Unreleased
+## 0.15.1 (01/12/2026)
 
 - Tool annotations: 45 writes that change, replace or remove what exists, or weaken protection, said `destructiveHint: false`, which the MCP spec keeps for tools that only add. They now say `true`, so a client that decides from annotations whether to ask first treats them as destructive. Among them: the TLS decryption and MDR threat feed settings, admin role updates (`permission_sets` replaces the list), exploit mitigation application updates, web control local sites (add and update), IPS and isolation exclusions, releasing an endpoint from isolation, releasing quarantined email and reattaching or stripping its attachments, trusting an S/MIME CA, every other `update_*` tool, tools that move existing endpoints or firewalls between groups (including creating a group with members), endpoint migrations, and creating, enabling, moving and reordering AI Defense policies. No tool sends anything different, and read-only mode keeps the same tools.
 - `test/tool-annotations.test.mjs` fails when a tool named with a change verb, or one that sends PUT, PATCH or DELETE, is annotated read-only or non-destructive, and when a write left non-destructive is missing from its reviewed list.
