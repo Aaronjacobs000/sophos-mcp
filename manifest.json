@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "sophos-central-mcp-server",
   "display_name": "Sophos Fusion (formerly Sophos Central)",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Unofficial, not a Sophos product. Query and manage Sophos Fusion (formerly Sophos Central) from Claude. 362 tools across 25 API namespaces: endpoints, alerts, policies, firewalls, email (including S/MIME), mobile, XDR, cases, SIEM, licensing, Fusion GraphQL cases, Data Lake search, endpoint inventory and AI Defense, and more.",
   "long_description": "**Unofficial project, not from Sophos.** This is a personal project by an individual. It is not an official Sophos product and it is not built, endorsed, supported, or warranted by Sophos. It calls the public Sophos APIs using credentials you supply. Use it at your own risk, and raise problems as issues on the GitHub repository rather than with Sophos support.\n\nConnects Claude to the Sophos Fusion (formerly Sophos Central) APIs so you can list and act on endpoints, alerts, policies, firewalls, email quarantine and S/MIME, mobile devices, XDR Data Lake queries, cases, SIEM feeds, licensing, audit events, and more from a chat. The `sophos_fusion_*` tools use the Sophos Fusion GraphQL APIs (Cases v2, Detections v2, Search v1, and AI Defense Policy v1 and Activity v1) beside the Sophos Central REST tools, on the same credential.\n\nWorks with tenant, partner, and organisation API credentials. Partner and organisation credentials unlock the cross-tenant tools (`sophos_list_tenants`, `sophos_list_account_health`, `sophos_partner_gap_analysis`) and every tenant-scoped tool then needs a `tenant_id`. Tenant credentials operate on that tenant only. Regional API hosts are discovered automatically.\n\nWrite actions carry `destructiveHint` annotations so clients can warn before isolating an endpoint, wiping a device, deleting a policy, and similar operations. The full tool list is in the project README.",
   "author": {
@@ -96,6 +96,18 @@
     {
       "name": "sophos_bulk_delete_endpoints",
       "description": "Bulk delete multiple endpoints from Sophos Central."
+    },
+    {
+      "name": "sophos_restore_endpoint",
+      "description": "Restore an endpoint that was deleted from Sophos Central."
+    },
+    {
+      "name": "sophos_bulk_restore_endpoints",
+      "description": "Restore up to 100 deleted endpoints in one request."
+    },
+    {
+      "name": "sophos_set_endpoint_maintenance_mode",
+      "description": "Turn maintenance mode on or off for one endpoint, optionally with an expiry."
     },
     {
       "name": "sophos_get_tamper_protection",
@@ -1496,6 +1508,54 @@
     {
       "name": "sophos_fusion_ai_defense_update_settings",
       "description": "Set the tenant's Sophos AI Defense onboarding status and selections. Creates the settings record on the first call and updates it after that."
+    },
+    {
+      "name": "sophos_fusion_list_identities",
+      "description": "List the identities Sophos ITDR tracks (Microsoft Entra ID and on-premises Active Directory users), with MFA, admin, guest, compromised and VIP flags and the..."
+    },
+    {
+      "name": "sophos_fusion_get_identity",
+      "description": "Get one identity Sophos ITDR tracks, with the explanation of its risk score and its VIP record."
+    },
+    {
+      "name": "sophos_fusion_list_identity_findings",
+      "description": "List the identity findings Sophos ITDR raises: posture checks and risk signals against users, groups, devices, apps and the tenant's Entra or AD configuratio..."
+    },
+    {
+      "name": "sophos_fusion_get_identity_finding",
+      "description": "Get one identity finding with its check (description, risk, remediation steps), its result and its status history."
+    },
+    {
+      "name": "sophos_fusion_get_identity_risk_trend",
+      "description": "Get the tenant's overall identity risk score now and over time, from its identity findings."
+    },
+    {
+      "name": "sophos_fusion_get_identity_risk_history",
+      "description": "Get one identity's (or service principal's) daily risk score for up to the last 30 days."
+    },
+    {
+      "name": "sophos_fusion_list_identity_breaches",
+      "description": "List credential breach records Sophos Dark Web Intelligence found for the tenant's monitored domains: which username leaked, in which breach, and whether a p..."
+    },
+    {
+      "name": "sophos_fusion_get_identity_posture_status",
+      "description": "Get the status and last run of each identity posture report (Entra tenant audit, Conditional Access gaps, AD posture checks, credential compromise, VIP alert..."
+    },
+    {
+      "name": "sophos_fusion_list_identity_providers",
+      "description": "List the identity providers Sophos ITDR ingests (Microsoft Entra ID tenants and on-premises Active Directory forests) with their health."
+    },
+    {
+      "name": "sophos_fusion_set_identity_finding_status",
+      "description": "Set an identity finding's status: resolve it, dismiss it, or open it again."
+    },
+    {
+      "name": "sophos_fusion_set_identity_vip",
+      "description": "Make an identity a VIP for Dark Web Intelligence, or replace an existing VIP's record."
+    },
+    {
+      "name": "sophos_fusion_remove_identity_vip",
+      "description": "Remove an identity's VIP status, which stops the extra Dark Web Intelligence monitoring of its personal emails, phone numbers and social media handles."
     }
   ],
   "keywords": [
