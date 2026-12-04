@@ -306,11 +306,11 @@ Returns:
     server.registerTool(
       "sophos_partner_gap_analysis",
       {
-        title: "Partner Gap Analysis — Sales Opportunities",
+        title: "Partner Gap Analysis: Sales Opportunities",
         description: `Identify security gaps and upsell opportunities across all managed tenants in a single call.
 
 Fetches account health for every tenant in parallel and distils the results into a compact,
-actionable list of gaps per tenant — designed for partner sales and advisory conversations.
+actionable list of gaps per tenant, for partner sales and advisory conversations.
 
 Gaps detected:
   - no_products_enrolled: tenant has no Sophos products or no endpoints reporting

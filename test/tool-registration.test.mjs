@@ -2,9 +2,10 @@
  * Registers every tool module the way src/index.ts does, connects a client
  * over an in-memory transport and lists the tools. No credentials and no
  * network: registration never calls Sophos. Proves the server still exposes
- * the 307 Classic tools plus the 21 Fusion case tools, the Fusion detection
- * search, the 4 Fusion search tools, the Fusion endpoint inventory and the
- * 26 AI Defense tools, and that the descriptions carry the measured warnings.
+ * the 310 Classic tools plus the 21 Fusion case tools, the Fusion detection
+ * search, the 4 Fusion search tools, the Fusion endpoint inventory, the
+ * 26 AI Defense tools and the 12 identity tools, and that the descriptions
+ * carry the measured warnings.
  */
 
 import test from "node:test";
@@ -110,6 +111,32 @@ const OCTOBER_2026_REST_TOOLS = [
   "sophos_delete_smime_external_ca",
 ];
 
+// Identity, Identity Findings, Identity Posture and Dark Web Intelligence GraphQL APIs v1, released 03/12/2026
+const IDENTITY_READ_TOOLS = [
+  "sophos_fusion_list_identities",
+  "sophos_fusion_get_identity",
+  "sophos_fusion_list_identity_findings",
+  "sophos_fusion_get_identity_finding",
+  "sophos_fusion_get_identity_risk_trend",
+  "sophos_fusion_get_identity_risk_history",
+  "sophos_fusion_list_identity_breaches",
+  "sophos_fusion_get_identity_posture_status",
+  "sophos_fusion_list_identity_providers",
+];
+
+const IDENTITY_WRITE_TOOLS = [
+  "sophos_fusion_set_identity_finding_status",
+  "sophos_fusion_set_identity_vip",
+  "sophos_fusion_remove_identity_vip",
+];
+
+// Endpoint API maintenance mode and restore, released 02/12/2026
+const DECEMBER_2026_REST_TOOLS = [
+  "sophos_set_endpoint_maintenance_mode",
+  "sophos_restore_endpoint",
+  "sophos_bulk_restore_endpoints",
+];
+
 const CLASSIC_DETECTION_TOOLS = [
   "sophos_run_detections_query",
   "sophos_get_detections_run",
@@ -174,7 +201,7 @@ async function listAllTools() {
   return { modules, tools };
 }
 
-test("tools/list exposes the 307 Classic tools plus the 53 Fusion tools", async () => {
+test("tools/list exposes the 310 Classic tools plus the 67 Fusion tools", async () => {
   const { modules, tools } = await listAllTools();
   const names = new Set(tools.map((t) => t.name));
 
@@ -185,8 +212,9 @@ test("tools/list exposes the 307 Classic tools plus the 53 Fusion tools", async 
   assert.ok(modules.includes("email-smime"), "email-smime is imported by src/index.ts");
   assert.ok(modules.includes("fusion-ai-defense-policies"), "fusion-ai-defense-policies is imported by src/index.ts");
   assert.ok(modules.includes("fusion-ai-defense-activity"), "fusion-ai-defense-activity is imported by src/index.ts");
-  assert.equal(tools.length, 362);
-  assert.equal(names.size, 362, "tool names are unique");
+  assert.ok(modules.includes("fusion-identity"), "fusion-identity is imported by src/index.ts");
+  assert.equal(tools.length, 377);
+  assert.equal(names.size, 377, "tool names are unique");
 
   for (const name of CLASSIC_CASE_TOOLS) assert.ok(names.has(name), `${name} still registered`);
   for (const name of CLASSIC_DETECTION_TOOLS) assert.ok(names.has(name), `${name} still registered`);
@@ -196,6 +224,7 @@ test("tools/list exposes the 307 Classic tools plus the 53 Fusion tools", async 
   for (const name of FUSION_INVENTORY_TOOLS) assert.ok(names.has(name), `${name} registered`);
   for (const name of OCTOBER_2026_REST_TOOLS) assert.ok(names.has(name), `${name} registered`);
   for (const name of [...AI_DEFENSE_READ_TOOLS, ...AI_DEFENSE_WRITE_TOOLS]) assert.ok(names.has(name), `${name} registered`);
+  for (const name of [...IDENTITY_READ_TOOLS, ...IDENTITY_WRITE_TOOLS, ...DECEMBER_2026_REST_TOOLS]) assert.ok(names.has(name), `${name} registered`);
 
   const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
   for (const tool of manifest.tools) {
@@ -213,7 +242,7 @@ test("every Fusion case tool has a schema, annotations and dash-free prose", asy
     assert.doesNotMatch(tool.description, /[\u2013\u2014]/, `${tool.name} description has no en or em dash`);
   }
   const readOnly = tools.filter((t) => t.name.startsWith("sophos_fusion_") && t.annotations.readOnlyHint);
-  assert.equal(readOnly.length, 30, "thirty Fusion tools are read-only");
+  assert.equal(readOnly.length, 39, "thirty-nine Fusion tools are read-only");
 });
 
 test("the October 2026 tools: dash-free prose, destructive marks on the risky writes, read-only reads", async () => {

@@ -64,7 +64,7 @@ test("last_seen_before and last_seen_after are sent as lastSeenBefore and lastSe
   try {
     const out = await h.call({ tenant_id: TENANT, type: "computer", last_seen_before: "-P30D", limit: 1 });
     assert.equal(out.isError, false, out.text);
-    assert.deepEqual(h.calls[0].query, { pageSize: "1", pageTotal: "true", type: "computer", lastSeenBefore: "-P30D" });
+    assert.deepEqual(h.calls[0].query, { pageSize: "1", pageTotal: "true", type: "computer", lastSeenBefore: "-P30D", view: "full" });
     assert.equal(out.json.total, 412, "one call at limit 1 is the stale count");
 
     await h.call({ tenant_id: TENANT, last_seen_after: "2026-10-01T00:00:00Z", last_seen_before: "-P7D" });

@@ -1,0 +1,1833 @@
+directive @key(fields: String!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @hasPermission(object: String!, action: String!) on FIELD_DEFINITION
+
+directive @hasService(anyOf: [String!]!) on FIELD_DEFINITION
+
+directive @entityResolver(multi: Boolean) on OBJECT
+
+"A scalar for 64-bit integers"
+scalar Int64
+
+directive @allowInt(reason: String) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
+
+"A timestamp type"
+scalar Time
+
+"A map type"
+scalar Map
+
+"An identity provider type"
+enum IdentityProviderType {
+  "Microsoft Entra ID"
+  ENTRA
+  "On-Premises Active Directory"
+  ONPREM_AD
+}
+
+"An input used to reference/key an identity."
+input IdentityReferenceInput {
+  "The identity provider id this identity is associated with."
+  providerId: ID!
+  "External ID of the identity."
+  externalId: String!
+}
+
+"The type of entity for which a risk score is recorded."
+enum RiskScoreEntityType {
+  IDENTITY
+  SERVICE_PRINCIPAL
+}
+
+"Identifies an entity and a full UTC calendar-day range for daily risk score history."
+input RiskScoreHistoryQuery {
+  "The identity provider that owns the entity."
+  providerId: ID!
+  "The provider-scoped external identifier of the entity."
+  externalId: String!
+  "The entity kind used to scope the risk score history."
+  entityType: RiskScoreEntityType!
+  "The inclusive start of the requested UTC time range; must be a UTC day boundary."
+  startTime: Time!
+  "The exclusive end of the requested UTC time range; must be a UTC day boundary."
+  endTime: Time!
+}
+
+"Risk score aggregates for one UTC calendar-day interval."
+type RiskScoreHistory {
+  "The inclusive start of the UTC calendar-day interval."
+  intervalStart: Time!
+  "The exclusive end of the UTC calendar-day interval."
+  intervalEnd: Time!
+  "The maximum score recorded during the interval."
+  peakScore: Float!
+  "The minimum score recorded during the interval."
+  minScore: Float!
+  "The arithmetic mean of scores recorded during the interval."
+  avgScore: Float!
+  "The fractional change from the previous displayed interval's peak score, or null when unavailable."
+  percentChange: Float
+}
+
+"Daily risk score history response for one entity."
+type RiskScoreHistoryResponse {
+  "The daily history entries, ordered newest interval first."
+  entries: [RiskScoreHistory!]!
+  "The total number of returned daily history entries."
+  total: Int64!
+}
+
+"Query options for identities."
+input IdentitiesQuery {
+  "Optional filter to restrict the query to a specific identity provider. Otherwise all identity providers are included. Deprecated, use providers instead."
+  idpId: ID @deprecated(reason: "Use providers instead")
+  "Optional filter to restrict the query to specific identity providers. Otherwise all identity providers are included."
+  providers: [ID!]
+  "Paging offset"
+  offset: IdentityOffsetInput! = {offset: 0, limit: 25}
+  "The field to sort by"
+  sortBy: IdentitySortBy! = DISPLAY_NAME
+  "The sort order"
+  sortOrder: IdentitySortOrder! = DESC
+  "Optional filter to restrict the query to identities with a display name containing the provided substring. Otherwise all display names are included."
+  displayNameContains: String
+  "Optional filter to restrict the query to identities with a display name, givenName, surName, email, or username containing the provided substring. Otherwise all identities are included."
+  fuzzySearch: String
+  "Deprecated. Use status instead."
+  allowedStatus: [IdentityStatus!] @deprecated(reason: "Use status instead")
+  "Optional filter to restrict the query to identities with a specific status. Otherwise all statuses are included."
+  status: [IdentityStatus!]
+  "Optional filter to restrict the query to identities with a specific department. Otherwise all departments are included. An empty string will search for both null and empty departments."
+  department: [String!]
+  "Optional filter to restrict the query to identities with a specific employee type. Otherwise all employee types are included. An empty string will search for both null and empty employee types."
+  employeeType: [String!]
+  "Optional filter to restrict the query to identities that are or are not admins. Otherwise all identities are included"
+  isAdmin: Boolean
+  "Optional filter to restrict the query to identities with or without MFA enabled. Otherwise all MFA statuses are included."
+  hasMfa: Boolean
+  "Optional filter to restrict the query to identities with or without passwordless MFA enabled. Otherwise all passwordless MFA statuses are included."
+  hasPasswordlessMfa: Boolean
+  "Optional filter to restrict the query to identities with a specific primary MFA method. Otherwise all primary MFA methods are included. A null value will search for identities with no primary MFA method."
+  primaryMfaMethod: [String!]
+  "Optional filter to restrict the query to identities that are or are not considered stale. Otherwise all identities are included."
+  stale: Boolean
+  "Optional filter to restrict the query to identities with a specific country code. Otherwise all country codes are included. An empty string will search for both null and empty country codes."
+  country: [String!]
+  "Optional filter to restrict the query to identities with a specific region. Otherwise all regions are included. An empty string will search for both null and empty regions."
+  region: [String!]
+  "Optional filter to restrict the query to identities that are or are not guests. Otherwise all identities are included."
+  isGuest: Boolean
+  "Optional filter to restrict the query to identities with a specific MFA method. Otherwise all MFA methods are included. A null value will search for identities with no MFA method."
+  mfaMethod: [String!]
+  "Optional filter to restrict the query to identities that have logged in at least once. Otherwise all identities are included."
+  hasLoggedIn: Boolean
+  "Optional filter to restrict the query to identities that are or are not considered compromised. Otherwise all identities are included."
+  isCompromised: Boolean
+  "Optional filter to restrict the query to identities that are or are not considered cloud only. Otherwise all identities are included."
+  isCloudOnly: Boolean
+  "Optional filter to restrict the query to identities that are or are not considered VIP. Otherwise all identities are included."
+  isVip: Boolean
+  "Optional filter to restrict the query to identities with a specific risk score severity. Otherwise all risk score severities are included."
+  riskScoreSeverity: [IdentityRiskScoreSeverity!]
+  "Optional filter for identities with riskScore > 0. Omit to include all."
+  hasRiskScore: Boolean
+  "Optional filter to include or exclude agent identities. true = only agents, false = exclude agents. Omit to include all."
+  isAgent: Boolean
+}
+
+"Count of a value for a facet"
+type IdentityStringFacet {
+  "The string value"
+  value: String!
+  "The count of findings with this value"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityStatusFacet {
+  "The status"
+  value: IdentityStatus!
+  "The count of identities with this status"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityServicePrincipalStatusFacet {
+  "The status"
+  value: IdentityServicePrincipalStatus!
+  "The count of identities with this status"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityBoolFacet {
+  "The boolean value"
+  value: Boolean!
+  "The count of findings with this value"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityDeviceStateFacet {
+  "The state"
+  value: IdentityDeviceState!
+  "The count of devices with this state"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityDeviceBYODStatusFacet {
+  "The BYOD status"
+  value: IdentityDeviceBYODStatus!
+  "The count of devices with this BYOD status"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityDeviceOSFacet {
+  "The OS"
+  value: IdentityDeviceOS!
+  "The count of devices with this OS"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityDeviceArchFacet {
+  "The architecture"
+  value: IdentityDeviceArch!
+  "The count of devices with this architecture"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityProviderFacet {
+  "The provider"
+  value: IdentityProvider!
+  "The count of elements with this provider"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityRiskScoreSeverityFacet {
+  "The risk score severity"
+  value: IdentityRiskScoreSeverity!
+  "The count of identities with this risk score severity"
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type IdentityAgentSemanticRoleFacet {
+  "The agent semantic role"
+  value: IdentityAgentSemanticRole!
+  "The count of service principals with this role"
+  count: Int64!
+}
+
+"Response for facets of identity devices."
+type IdentityDeviceFacetsResponse {
+  "The providers of devices in the query"
+  providers: [IdentityProviderFacet!]!
+  "State of devices in the query"
+  state: [IdentityDeviceStateFacet!]!
+  "BYOD status of devices in the query"
+  byodStatus: [IdentityDeviceBYODStatusFacet!]!
+  "OS of devices in the query"
+  os: [IdentityDeviceOSFacet!]!
+  "Architecture of devices in the query"
+  architecture: [IdentityDeviceArchFacet!]!
+  "Manufacturer of devices in the query"
+  manufacturer: [IdentityStringFacet!]!
+  "Model of devices in the query"
+  model: [IdentityStringFacet!]!
+  "Facet counts for devices in the query by compliance"
+  isCompliant: [IdentityBoolFacet!]!
+  "Facet counts for devices in the query by management"
+  isManaged: [IdentityBoolFacet!]!
+  "Facet counts for devices in the query by rooted status"
+  isRooted: [IdentityBoolFacet!]!
+  "Facet count of devices in the query by stale status"
+  isStale: [IdentityBoolFacet!]!
+}
+
+"Facet counts for an identity query."
+type IdentityFacetsResponse {
+  "The providers of identities in the query"
+  providers: [IdentityProviderFacet!]!
+  "Statuses of identities in the query"
+  status: [IdentityStatusFacet!]!
+  "Departments of identities in the query"
+  department: [IdentityStringFacet!]!
+  "Employee types of identities in the query"
+  employeeType: [IdentityStringFacet!]!
+  "Countries of identities in the query"
+  isAdmin: [IdentityBoolFacet!]!
+  "Count of identities that are/aren't considered stale"
+  stale: [IdentityBoolFacet!]!
+  "Count of identities with/without MFA enabled"
+  hasMfa: [IdentityBoolFacet!]!
+  "Count of identities with/without passwordless MFA enabled"
+  hasPasswordlessMfa: [IdentityBoolFacet!]!
+  "Count of identities with each primary MFA method"
+  primaryMfaMethod: [IdentityStringFacet!]!
+  "Countries of identities in the query per country"
+  country: [IdentityStringFacet!]!
+  "Regions of identities in the query per region"
+  region: [IdentityStringFacet!]!
+  "Count of identities that are/aren't guests"
+  isGuest: [IdentityBoolFacet!]!
+  "Count of identities by mfa methods"
+  mfaMethod: [IdentityStringFacet!]!
+  "Count of identities that are/aren'tcompromised"
+  isCompromised: [IdentityBoolFacet!]!
+  "Count of identities that are/aren't VIPs"
+  isVip: [IdentityBoolFacet!]!
+  "Count of identities that are cloud only or hybrid if false selected"
+  isCloudOnly: [IdentityBoolFacet!]!
+  "Count of identities with specific risk score severities"
+  riskScoreSeverity: [IdentityRiskScoreSeverityFacet!]!
+  "Count of identities that are/aren't agents"
+  isAgent: [IdentityBoolFacet!]!
+}
+
+"Input for sorting identities in queries."
+enum IdentitySortBy {
+  "Sort by the identity's display name"
+  DISPLAY_NAME
+  "Sort by the identity's status"
+  STATUS
+  "Sort by the identity's email addresses"
+  EMAILS
+  "Sort by the identity's created at time"
+  CREATED_AT
+  "Sort by the identity's last updated time"
+  LAST_UPDATED
+  "Last password change time"
+  LAST_PASSWORD_CHANGE_AT
+  "Sort by the identity's last active time"
+  LAST_ACTIVE_AT
+  "Sort by the identity's risk score severity"
+  RISK_SCORE_SEVERITY
+}
+
+"Sort direction for identities in queries."
+enum IdentitySortOrder {
+  "Sort in ascending order"
+  ASC
+  "Sort in descending order"
+  DESC
+}
+
+"Input paginating identities."
+input IdentityOffsetInput {
+  "Start index for the query, inclusive, starting from 0."
+  offset: Int! = 0 @allowInt
+  "End index for the query, exclusive."
+  limit: Int! = 25 @allowInt
+}
+
+"Status of an identity on an external identity provider"
+enum IdentityStatus {
+  "Unknown status"
+  UNKNOWN
+  "Account is currently active"
+  ACTIVE
+  "Account is disabled, deprovisioned, or otherwise not active"
+  DISABLED
+  "Account is locked out, has an expired password, or some other temporary issue"
+  LOCKED
+  "Account has been deleted or otherwise removed from the identity provider"
+  DELETED
+}
+
+"Icon representing the identity"
+enum IdentityIcon {
+  "Standard user"
+  USER
+  "A deleted user"
+  DELETED_USER
+  "A disabled/locked user"
+  LOCKED_USER
+  "A user with MFA"
+  MFA_USER
+  "A guest user"
+  GUEST
+  "An admin user"
+  ADMIN
+  "A service account. Not currently populated but will be in the future"
+  SERVICE
+  "A compromised user"
+  COMPROMISED
+  "A human identity"
+  HUMAN
+  "An agent identity"
+  AGENT
+  "A Service Principal or Application identity"
+  MACHINE
+  "A dormant account user"
+  DORMANT_ACCOUNT
+  "A cloud identity only"
+  CLOUD_ONLY
+  "An identity synced from on-premises"
+  ON_PREM
+  "A hybrid identity, meaning it has both cloud and on-premises"
+  HYBRID
+  "A VIP identity, tagged as VIP in the compromise settings"
+  VIP
+}
+
+"""
+The severity level of an identity risk score. Thresholds align with the
+cases / investigations API severity scheme — see CX-167558. The
+underlying risk score is a float in [0, 1]; buckets are cut at 0.2 / 0.4
+/ 0.6 / 0.8, mirroring the alert severity thresholds used by
+investigations-v2 (which back the `Case.severity` int values
+2/4/6/8/10).
+"""
+enum IdentityRiskScoreSeverity {
+  "Unknown risk score severity (no score available)"
+  UNKNOWN
+  "Informational risk score. 0 to <0.2 (case severity 2)"
+  INFORMATIONAL
+  "Low risk score. 0.2 to <0.4 (case severity 4)"
+  LOW
+  "Medium risk score. 0.4 to <0.6 (case severity 6)"
+  MEDIUM
+  "High risk score. 0.6 to <0.8 (case severity 8)"
+  HIGH
+  "Critical risk score. 0.8 and above (case severity 10)"
+  CRITICAL
+}
+
+"""
+Approved features that may appear in a risk score explanation. Used by the
+UI as the lookup key for the localized explanation text. Unknown features
+emitted by the model are dropped before reaching the API.
+"""
+enum IdentityRiskScoreFeatureName {
+  "Organization domain of the user's primary username."
+  PRIMARY_DOMAIN
+  "User's prior risk history (account age, recent activity, etc.)."
+  USER_HISTORY
+  """
+  Whether the user has admin privileges. UI: SHOW only when
+  (isAdmin=true AND in `increases`) OR (isAdmin=false AND in `lowers`).
+  """
+  IS_ADMIN
+  """
+  Whether the user has MFA configured. UI: SHOW only when
+  (hasMfa=false AND in `increases`) OR (hasMfa=true AND in `lowers`).
+  """
+  HAS_MFA
+  "Whether the user is a guest in the tenant."
+  IS_GUEST
+  "Open identity findings boost (Identity Exposures), weighted by severity and status."
+  FINDINGS_GUARDRAIL
+  "The user's country."
+  COUNTRY
+  "The user's department."
+  DEPARTMENT
+  "The user's job title."
+  TITLE
+  "The user's employee type (e.g. permanent, contractor, service)."
+  EMPLOYEE_TYPE
+  "The user's email addresses."
+  EMAILS
+  "The user's city."
+  CITY
+  """
+  The user's region. UI: don't show when USAGE_LOCATION is present — both are
+  the same location signal and rendering both is redundant.
+  """
+  REGION
+  """
+  The user's usage location. Sourced from the Microsoft billing location but
+  used by the model as a proxy for where risk is observed. UI: takes display
+  precedence over COUNTRY / REGION when present.
+  """
+  USAGE_LOCATION
+}
+
+"A single feature's contribution to an identity's risk score."
+type IdentityRiskScoreFeature {
+  "The feature name. UI uses this as the lookup key for the localized explanation text."
+  name: IdentityRiskScoreFeatureName!
+  """
+  The signed contribution of this feature to the risk score. Always non-zero
+  in `increases`/`lowers` (zero-contribution features are omitted).
+  """
+  score: Float!
+}
+
+"""
+Structured explanation of how each feature contributed to the risk score,
+pre-split by direction so the UI does not have to inspect score signs.
+"""
+type IdentityRiskScoreExplanations {
+  "Features whose contribution is > 0 (push the risk score higher)."
+  increases: [IdentityRiskScoreFeature!]!
+  "Features whose contribution is < 0 (push the risk score lower)."
+  lowers: [IdentityRiskScoreFeature!]!
+  "When the risk score was last computed. Null if the identity has no risk score yet."
+  lastUpdatedAt: Time
+}
+
+"A reference to an entity for an identity"
+type IdentityEntityReference {
+  "Type of entity"
+  label: String!
+  "ID of the entity"
+  id: ID!
+}
+
+"Identities matching the query and the total number of identities across all pages."
+type IdentitiesQueryResponse {
+  "The identities that match the query"
+  identities: [Identity!]!
+  "The total number of identities that match the query"
+  total: Int64!
+}
+
+"An identity on an external identity provider."
+type Identity @key(fields: "externalId provider { id }") @entityResolver(multi: true) {
+  "The identity provider this identity is associated with."
+  provider: IdentityProvider!
+  "External ID of the manager for this identity. May be null if not available from the identity provider or they have no manager."
+  manager: ID
+  "The IdP ID of this identity."
+  externalId: String!
+  "Display name taken from the IdP or inferred if not available"
+  displayName: String!
+  "First name"
+  givenName: String!
+  "Last name"
+  surname: String!
+  "Current status of this identity. May be unknown if not available from the identity provider"
+  status: IdentityStatus!
+  "Job title associated with this identity. May be empty if not available"
+  title: String
+  "Department associated with this identity. May be empty if not available"
+  department: String
+  "Email addresses associated with this identity. May be empty if not available"
+  emails: [String!]!
+  "Phone numbers associated with this identity. May be empty if not available"
+  phoneNumbers: [String!]!
+  "Usernames associated with this identity. May be empty if not available"
+  userNames: [String!]!
+  "The primary entity representing this identity. This entity is guaranteed to exist in the graph and should be used for response actions."
+  primaryEntity: IdentityEntityReference
+  "Potential entities this identity is associated with"
+  entities: [IdentityEntityReference!]!
+  "Potential legacy entities this identity is associated with. e.g. 'targetUserName:john.doe'"
+  legacyEntities: [String!]!
+  "The time this identity was created on the external identity provider. May be null if not available from the identity provider"
+  createdAt: Time
+  "When Taegis first started tracking this identity."
+  ingestedAt: Time!
+  "The time this identity was last updated from the external identity provider. Only increments if the identity is updated on the external identity provider as well."
+  lastUpdated: Time!
+  "The type of employee the user is, could be full-time, part-time, contractor, etc. May be empty if not available"
+  employeeType: String
+  "The date the user was hired. May be empty if not available"
+  hireDate: Time
+  "The date the user is expected to leave. May be empty if not available"
+  leaveDate: Time
+  "When the user last changed their password. May be empty if not available"
+  lastPasswordChangeAt: Time
+  "whether the user is an admin in their environment. Can be false if not available"
+  isAdmin: Boolean!
+  "whether the user is a guest in their environment"
+  isGuest: Boolean!
+  "whether the user has MFA enabled. Can be false if not available"
+  hasMfa: Boolean!
+  "whether the user has passwordless MFA enabled. Can be false if not available"
+  hasPasswordlessMfa: Boolean!
+  "The primary MFA method for this identity, if any."
+  primaryMfaMethod: String!
+  "All MFA methods enabled for this identity."
+  mfaMethods: [String!]!
+  "The last time this identity was active, based on login events. Can be inaccurate."
+  lastActiveAt: Time
+  "Custom properties associated with this identity that are unique to the IdP or tenant."
+  properties: Map
+  "Country of the identity. May be empty if not available"
+  country: String
+  "The state or province of the identity. May be empty if not available"
+  region: String
+  "The city of the identity. May be empty if not available"
+  city: String
+  "The postal code of the identity. May be empty if not available"
+  zipCode: String
+  "Full address of the identities primary office location. May be empty if not available"
+  officeLocation: String
+  "The zip code of the identities primary office location. May be empty if not available"
+  officeZipCode: String
+  "The primary usage country code of the identity. May be empty if not available."
+  usageLocation: String
+  "Primary icon/tag representing the identity"
+  icon: IdentityIcon!
+  "Other tags/icons representing the identity"
+  tags: [IdentityIcon!]!
+  "List of groups this user belongs to"
+  groups(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityGroupsQueryResponse!
+  "List of service principals this user is an owner of"
+  ownedServicePrincipals(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityServicePrincipalsQueryResponse!
+  "List of devices this user is associated with"
+  devices(query: IdentityDevicesQuery!): IdentityDevicesQueryResponse!
+  "whether the user is has compromised credentials."
+  isCompromised: Boolean!
+  "whether the user is a VIP identity, tagged as VIP in the compromise settings"
+  isVip: Boolean!
+  "whether the user is cloud-only."
+  isCloudOnly: Boolean!
+  "Risk Score"
+  riskScore: Float
+  "Risk Score Severity"
+  riskScoreSeverity: IdentityRiskScoreSeverity!
+  "Structured explanation of which features contributed to the risk score. Note: this is only populated when queried by single identity query."
+  riskScoreExplanations: IdentityRiskScoreExplanations
+  "The distinguished name of the on-premises Active Directory user. May be null if not synced from on-premises AD."
+  onPremiseDistinguishedName: String
+  "The on-premises domain name. May be null if not synced from on-premises AD."
+  onPremiseDomainName: String
+  "The on-premises immutable ID. May be null if not synced from on-premises AD."
+  onPremiseImmutableID: String
+  "The on-premises SAM account name. May be null if not synced from on-premises AD."
+  onPremiseSamAccountName: String
+  "The on-premises security identifier (SID). May be null if not synced from on-premises AD."
+  onPremiseSecurityIdentifier: String
+  "The on-premises user principal name. May be null if not synced from on-premises AD."
+  onPremiseUserPrincipalName: String
+  "Optional link to this identity on the external identity provider portal. May be null if not supported."
+  externalLink: String
+  "Whether this identity is an agent user. True when the identity has a parent agent identity service principal."
+  isAgent: Boolean!
+  "The parent agent service principal for this user. Null if this identity is not an agent user."
+  parentAgentIdentity: IdentityServicePrincipal
+  "The blueprint service principal this agent user was created from. Null if this identity has no blueprint."
+  agentIdentityBlueprint: IdentityServicePrincipal
+  "Gets user sponsors of this agent identity. Search is an optional search for caseless text matching against the user's display name."
+  userSponsors(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentitiesQueryResponse!
+  "Gets group sponsors of this agent identity. Search is an optional search for caseless text matching against the group's display name."
+  groupSponsors(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityGroupsQueryResponse!
+}
+
+"A configured identity provider that we are syncing identities against."
+type IdentityProvider @key(fields: "id") @entityResolver(multi: true) {
+  "The unique identifier for this identity provider within Taegis"
+  id: ID!
+  "The display name for this identity provider"
+  name: String!
+  "If this IdP is the primary provider for this tenant. Only one IdP can be primary."
+  primary: Boolean!
+  "The type of identity provider"
+  type: IdentityProviderType!
+  "Tenant associated with this identity provider"
+  tenant: String!
+  "The time this identity provider was created"
+  createdAt: Time!
+  "The time this identity provider was last updated"
+  updatedAt: Time!
+  "The time this identity provider was disabled, if disabled"
+  disabledAt: Time
+  "The status of this identity provider"
+  status: IdentityProviderStatus!
+  "The playbook connector associated with this identity provider"
+  playbookConnector: ID
+  "The trip integration associated with this identity provider"
+  tripIntegration: ID
+  "Hash of the environment details for this idp"
+  publicHash: String
+  "If this IdP is using creds that can expire, this is the expiration time."
+  expiration: Time
+  "Information about the identity provider license"
+  license: IdentityProviderLicense!
+  "The telemetry ingest TRIP integrations"
+  integrations: [Int64!]!
+  """
+  Safe provider-specific metadata. Currently populated for ENTRA providers with this JSON shape:
+  
+  {
+    "organization": {
+      "organizationId": "string",
+      "tenantId": "string",
+      "clientId": "string",
+      "onPremisesSyncEnabled": true,
+      "onPremisesLastSyncDateTime": "2026-01-02T15:04:05Z"
+    }
+  }
+  
+  `organizationId` is the Microsoft Entra organization ID. `tenantId` is the Microsoft Entra tenant ID,
+  and `clientId` is the Microsoft Entra application/client ID used by the Entra integration to access the
+  tenant's data. The IDs may be omitted when unavailable. The on-premises fields describe hybrid synchronization
+  and may be null for cloud-only tenants. The field is null for non-ENTRA providers or unavailable metadata.
+  Internal diagnostic fields such as fetch errors are not exposed.
+  """
+  metadata: Map
+}
+
+"Response for attempting to setup an identity provider."
+type SetupIdentityProviderResponse {
+  "The created provider, null if an error occurred"
+  provider: IdentityProvider
+}
+
+"Status of an identity provider."
+enum IdentityProviderStatus {
+  "The identity provider is enabled and ingesting identities"
+  ENABLED
+  "The identity provider is disabled and not ingesting identities"
+  DISABLED
+  "The identity provider is in the process of being provisioned"
+  PROVISIONING
+}
+
+"Optional configurations for creating an identity provider."
+input IdentityProviderCreationOptions {
+  "Display name for the identity provider. If not provided the generated id will be used."
+  name: String
+  "Optional display name for trip ingestion, defaults to the provider id if not specified."
+  tripIngestionName: String = null
+}
+
+"The installed application type in customers environment."
+enum IdentityApplicationType {
+  ITDR
+  ITDR_RESPONSE_ACTIONS
+}
+
+"A key-value pair for provider-specific configuration parameters."
+input KeyValueInput {
+  "Parameter name."
+  key: String!
+  "Parameter value."
+  value: String!
+}
+
+"""
+Input for the generic provisionIdentityProvider mutation.
+Common fields are typed; provider-specific configuration goes in the parameters bag.
+"""
+input ProvisionIdentityProviderInput {
+  "Display name for the identity provider."
+  name: String!
+  "Provider-specific configuration as key-value pairs. Required keys vary by provider type."
+  parameters: [KeyValueInput!]!
+}
+
+"Links an AD domain name to a DCS directory source."
+input ADProviderDomainSelectionInput {
+  "AD domain name (for example, CORP.LOCAL)."
+  domain: String!
+  "DCS directory source UUID for the domain."
+  directorySourceID: String!
+}
+
+"Configurations for creating and provisioning an identity provider."
+input StartIdentityProviderSetupOptions {
+  """
+  Legacy ENTRA directory ID. Required when `authCode` and `verificationState`
+  are absent. Once either verification field is supplied, both are required and
+  this value is ignored in favour of the Microsoft-attested directory ID.
+  """
+  providerTenantId: ID
+  "Display name for the identity provider."
+  name: String
+  """
+  Authorization code proving control of the target Entra directory. Required
+  together with `verificationState` when using the verification flow.
+  
+  Obtain it by calling `beginEntraTenantVerification` and completing the
+  redirect; this is the `code` query parameter on the resulting redirect. Must be
+  submitted together with `verificationState`.
+  
+  Single-use and short-lived. If provisioning fails, restart from
+  `beginEntraTenantVerification` — a spent code cannot be replayed.
+  """
+  authCode: String
+  """
+  The `state` query parameter echoed back on the final redirect. Required
+  alongside `authCode` when using the verification flow.
+  
+  Opaque and signed; the client does not need to interpret it. It binds the
+  authorization code to the tenant that began the flow, so a code captured from
+  another tenant's flow cannot be redeemed here.
+  """
+  verificationState: String
+  "Option to provision telemetry ingest."
+  provisionTelemetryIngest: Boolean! = true
+  "Option to provision response action playbooks and associated connection."
+  provisionResponseActions: Boolean! = true
+}
+
+"Installed application in customer provider environment."
+type IdentityApplication {
+  "The type of the application."
+  application: IdentityApplicationType!
+  "The ID of the application."
+  applicationId: ID!
+  "The URL the client can navigate to to authorize the installed application in the customer provider environment."
+  authorizationUrl: String
+}
+
+"""
+A challenge that proves the calling Taegis tenant controls an Entra directory.
+
+Returned by `beginEntraTenantVerification`. The client navigates one URL, then
+submits the resulting authorization code to provisioning.
+
+Note there is no directory ID anywhere in this type, in either direction. Which
+directory ends up verified is decided solely by whichever administrator completes
+the Microsoft consent screen — that is what makes the result trustworthy.
+"""
+type EntraTenantVerificationChallenge {
+  """
+  Navigate the customer's Entra administrator here.
+  
+  This interactive authorization-code flow installs and consents the Sophos
+  master application in the administrator's directory, then returns `code` and
+  `state` query parameters at the configured redirect URI. Microsoft requires a
+  tenant administrator to grant the configured Microsoft Graph application
+  permissions.
+  """
+  authorizeUrl: String!
+  """
+  HMAC-signed value echoed by Microsoft on the redirect. Pass it back unchanged
+  as `verificationState`. If `clientState` was supplied, the redirect page may
+  base64url-decode the first dot-separated segment to recover it for routing;
+  this state is integrity-protected, not encrypted.
+  """
+  state: String!
+  """
+  When this challenge stops being redeemable. After this the client must call
+  `beginEntraTenantVerification` again.
+  """
+  expiresAt: Time!
+}
+
+"Required redirect selection and optional UI continuation data sealed into OAuth state."
+input BeginEntraTenantVerificationInput {
+  """
+  The full portal callback URI where Entra returns the authorization code. It
+  must exactly match an allowed, registered redirect URI for this tenant.
+  """
+  redirectUri: String!
+  """
+  Opaque UI state needed to resume setup after the browser returns from Entra.
+  It is integrity-protected but not encrypted, limited to 1024 UTF-8 bytes, and
+  must not contain secrets or personal data. The redirect page may decode it
+  from the first base64url segment of the returned OAuth `state` value.
+  """
+  clientState: String
+}
+
+"Returns created identity provider and list of applications installed in customer environment."
+type StartIdentityProviderSetupResponse {
+  "The created Identity Provider model."
+  provider: IdentityProvider!
+  "List of installed applications in customer provider environment."
+  applications: [IdentityApplication!]!
+}
+
+"""
+Response for the generic provisionIdentityProvider mutation.
+All provider-specific data lives in providerDetails so the response shape
+stays stable across provider types. Use providerID with existing queries
+(e.g. identityProviders) to fetch the full IdentityProvider if needed.
+
+## providerDetails keys by provider type
+
+### ENTRA
+- `providerName` (string) — Display name of the created identity provider.
+- `applications` (array) — Installed Entra applications: each entry has `application`
+  (enum name), `applicationId`, and `authorizationUrl` (admin consent URL).
+  License info is NOT available at provisioning time — it requires admin consent
+  first. Use the identityProviders query after consent + finalize to get it.
+
+### ONPREM_AD
+- `providerName` (string) — Display name of the created identity provider.
+- `clientId` (string) — Client ID of the Sophos API credential created for the on-prem
+  AD connector sensor.
+- `clientSecret` (string) — One-time client secret for the on-prem AD connector
+  installer. Never queryable again after this response — callers must surface it
+  immediately (e.g. copy button with one-time visibility warning).
+"""
+type ProvisionIdentityProviderResponse {
+  "The identity provider ID."
+  providerID: ID!
+  """
+  Provider-specific details as a generic map. Contents vary by provider type.
+  See the type-level documentation for the key contract per provider type.
+  """
+  providerDetails: Map
+}
+
+"Returns created orchestration connection ID and associated installed application in customer environment."
+type SetupIdentityProviderResponseActionsResponse {
+  "The ID of the orchestration connection that was created."
+  connectionId: String!
+  "The application that was created and installed in the customer environment."
+  application: IdentityApplication!
+}
+
+"Returns response for disabling identity provider response actions."
+type DisableIdentityProviderResponseActionsResponse {
+  "The Identity Provider model that was updated."
+  provider: IdentityProvider!
+}
+
+"Response for retryIdentityProviderProvisioning."
+type RetryIdentityProviderProvisioningResponse {
+  "True when retries were requested successfully, or when no failed integrations required retry (idempotent no-op)."
+  ok: Boolean!
+}
+
+"Organization hierarchy of an identity"
+type IdentityHierarchy {
+  "The identity"
+  identity: Identity!
+  """
+  The managers of the identity and their managers, up to the parentLimit. Ordered from the identity's manager to the
+  top of the hierarchy.
+  """
+  managers: [Identity!]!
+  "The direct reports of the identity"
+  directReports: [Identity!]!
+  "Total number of direct reports, including those not returned in the directReports field."
+  numDirectReports: Int64!
+}
+
+"Types of profiles captured by the generic profiles system"
+enum IdentityGenericProfileFeature {
+  "ASN used to login to identity"
+  ASN
+  "Ip address used to login to identity"
+  SOURCE_IP
+  "Ip addressed that attempted to login to identity and failed"
+  FAILED_SOURCE_IP
+  "User agent used to login to identity"
+  USER_AGENT
+  "Country ISO code of login to identity"
+  COUNTRY_ISO_CODE
+  "Kerberos logins to that identity using weak encryption"
+  KERBEROASTING_SPN_WEAK_ENCRYPTION
+  "Windows devices this identity was used to log in to"
+  WIN_EVENT_4624
+  "Windows devices this identity was used to log in to with special privileges"
+  WIN_EVENT_4672
+  "User Agent Name, generally browser name, e.g. 'firefox'"
+  USER_AGENT_NAME
+  "User Agent OS Name and version, e.g. 'mac os >= 10.15.7'"
+  USER_AGENT_OS_NAME_VERSION
+  "User Agent Device Name, e.g. 'apple macintosh'"
+  USER_AGENT_DEVICE_NAME
+}
+
+"All the generic profiles for an identity within a given time range"
+type IdentityGenericProfiles {
+  "The feature of the generic profiles"
+  feature: IdentityGenericProfileFeature!
+  "The profiles for the feature within the time range"
+  profiles: [IdentityGenericProfile!]!
+}
+
+"Single window generic profile for an identity"
+type IdentityGenericProfile {
+  "The value of the profile"
+  value: String!
+  "Start time window of the profile"
+  startTime: Time!
+  "End time window of the profile"
+  endTime: Time!
+  "How many times the profile was seen in the time window"
+  count: Int64!
+}
+
+"Parameters for the identities overview query."
+input IdentitiesOverviewQuery {
+  "For statistics of changes to data in the last X days. Defaults to 7 days ago."
+  changedSince: Time
+  "Optional filter to restrict overview counts to a specific identity provider. Otherwise all identity providers are included."
+  providerID: ID
+}
+
+"General statistics about identities and identity ingestion."
+type IdentitiesOverview {
+  "Total number of identities"
+  totalIdentities: Int64!
+  "Total number of identities added in the time period specified in input"
+  totalIdentitiesAdded: Int64!
+  "Total number of devices"
+  totalDevices: Int64!
+  "Total number of devices added (registered) in the time period specified in input"
+  totalDevicesAdded: Int64!
+  "Total number of service principals"
+  totalServicePrincipals: Int64!
+  "Total number of service principals added in the time period specified in input"
+  totalServicePrincipalsAdded: Int64!
+  "Total number of domains"
+  domainList: [String!]!
+  "Total number of groups"
+  totalGroups: Int64!
+  "Total number of groups added in the time period specified in input"
+  totalGroupsAdded: Int64!
+}
+
+"A certificate and its associated key."
+type IdentityCertificate {
+  "The certificate in PEM format."
+  certificate: String!
+  "Reference to the key associated with the certificate"
+  keyId: ID!
+}
+
+"Classification for device ownership"
+enum IdentityDeviceBYODStatus {
+  "Unknown BYOD status"
+  UNKNOWN
+  "Device is owned by the company"
+  COMPANY
+  "Device is owned by the user"
+  PERSONAL
+}
+
+"Classification for device state"
+enum IdentityDeviceState {
+  "Unknown device state"
+  UNKNOWN
+  "Device is active"
+  ACTIVE
+  "Device is disabled"
+  DISABLED
+  "Device is deleted"
+  DELETED
+}
+
+"Classification for device properties/flags"
+enum IdentityDeviceProperty {
+  "Device is managed by some management system, generally InTune/Entra"
+  MANAGED
+  "Device is compliant with some compliance system, generally InTune/Entra"
+  COMPLIANT
+  "Device is jailbroken/rooted"
+  ROOTED
+}
+
+"Classification for device operating system"
+enum IdentityDeviceOS {
+  "Unknown device OS"
+  UNKNOWN
+  "Apple macOS"
+  MACOS
+  "Linux"
+  LINUX
+  "Microsoft Windows"
+  WINDOWS
+  "Apple iOS"
+  IOS
+  "Android"
+  ANDROID
+}
+
+"Classification for device architecture"
+enum IdentityDeviceArch {
+  "Unknown device architecture"
+  UNKNOWN
+  "x86"
+  X86
+  "x64"
+  X64
+  "ARM"
+  ARM
+  "ARM64"
+  ARM64
+}
+
+"Options for sorting devices query"
+enum IdentityDeviceSortBy {
+  "Sort by the device's ID"
+  ID
+  "Sort by the device's display name"
+  DISPLAY_NAME
+  "Sort by the device's state"
+  STATE
+  "Sort by the device's BYOD status"
+  BYOD_STATUS
+  "Sort by the device's OS"
+  OS
+  "Sort by the device's OS version"
+  OS_VERSION
+  "Sort by the device's architecture"
+  ARCHITECTURE
+  "Sort by the device's manufacturer"
+  MANUFACTURER
+  "Sort by the device's model"
+  MODEL
+  "Sort by the device's last used time"
+  LAST_USED_AT
+  "Sort by the device's creation time"
+  CREATED_AT
+  "Sort by the device's last updated time"
+  UPDATED_AT
+}
+
+"Input options for querying devices."
+input IdentityDevicesQuery {
+  "Optional filter to restrict the query to a specific identity provider. Otherwise all identity providers are included. Deprecated, use providers instead."
+  idpId: ID @deprecated(reason: "Use providers instead")
+  "Optional filter to restrict the query to specific identity providers. Otherwise all identity providers are included."
+  providers: [ID!]
+  "Paging offset"
+  offset: IdentityOffsetInput! = {offset: 0, limit: 25}
+  "The field to sort by"
+  sortBy: IdentityDeviceSortBy! = ID
+  "The sort order"
+  sortOrder: IdentitySortOrder! = DESC
+  "Optional filter to restrict the query to devices with a display name containing the provided substring. Otherwise all display names are included."
+  displayNameContains: String
+  "Optional filter to restrict the query to devices with a specific state. Otherwise all states are included."
+  allowedState: [IdentityDeviceState!]
+  "Optional filter to restrict the query to devices with a specific BYOD status. Otherwise all BYOD statuses are included."
+  allowedBYODStatus: [IdentityDeviceBYODStatus!]
+  "Optional filter to restrict the query to devices with a specific OS. Otherwise all OSes are included."
+  allowedOS: [IdentityDeviceOS!]
+  "Optional filter to restrict the query to devices with a specific architecture. Otherwise all architectures are included."
+  allowedArchitecture: [IdentityDeviceArch!]
+  "Optional filter to restrict the query to devices with a specific manufacturer. Otherwise all manufacturers are included."
+  allowedManufacturer: [String!]
+  "Optional filter to restrict the query to devices with a specific model. Otherwise all models are included."
+  allowedModel: [String!]
+  "Optional filter to restrict the query to devices associated with at least one of the provided identities."
+  identities: [ID!]
+  "Optional filter to restrict the query to devices that are/aren't rooted. Otherwise all devices are included."
+  isRooted: Boolean
+  "Optional filter to restrict the query to devices that are/aren't managed. Otherwise all devices are included."
+  isManaged: Boolean
+  "Optional filter to restrict the query to devices that are/aren't compliant. Otherwise all devices are included."
+  isCompliant: Boolean
+  "Optional filter to restrict the query to devices with a specific external ID. Otherwise all external IDs are included."
+  externalIds: [String!]
+  "Optional filter to restrict the query to identities that are or are not considered stale. Otherwise all identities are included. Considered stale if not active since 90 days."
+  isStale: Boolean
+}
+
+"Query response for devices."
+type IdentityDevicesQueryResponse {
+  "The devices that match the query"
+  devices: [IdentityDevice!]!
+  "The total number of devices that match the query"
+  total: Int64!
+}
+
+"A device from an identity provider that manages devices."
+type IdentityDevice {
+  "The unique identifier for this device on the identity provider."
+  externalId: String!
+  "The identity provider this device is associated with."
+  provider: IdentityProvider!
+  "Any identities associated with this device."
+  associatedIdentities: [ID!]!
+  "Display name of the device. May be inferred if not available from the identity provider."
+  displayName: String!
+  "State of the device"
+  state: IdentityDeviceState!
+  "Management properties of the device"
+  properties: [IdentityDeviceProperty!]! @deprecated(reason: "Use isRooted, isManaged, and isCompliant instead")
+  "Whether the device is rooted/jailbroken"
+  isRooted: Boolean!
+  "Whether the device is managed by InTune"
+  isManaged: Boolean!
+  "Whether the device is compliant with InTune"
+  isCompliant: Boolean!
+  "BYOD status of the device"
+  byodStatus: IdentityDeviceBYODStatus!
+  "System labels associated with this device from the IdP (e.g. Microsoft Graph systemLabels)."
+  systemLabels: [String!]
+  "Always empty — this field was never populated. Use systemLabels instead."
+  customLabels: Map @deprecated(reason: "Always empty; use systemLabels instead")
+  "Normalized OS platform type as an enum (e.g. WINDOWS, LINUX, MACOS, IOS, ANDROID). Useful for filtering and grouping. For a display-ready string, use osComputed instead."
+  os: IdentityDeviceOS!
+  "Raw OS version string as reported by the identity provider (e.g. '10.0 (17763)' from Active Directory, '10.0.22631.3296' from Entra). Format varies by provider. For a display-ready string, use osComputed instead."
+  osVersion: String!
+  "Human-readable OS description derived from os and osVersion. Known Windows build numbers are resolved to release names (e.g. build 17763 → 'Windows Server 2019', build 22631 → 'Windows 11 23H2'). Unknown builds fall back to 'Windows <version>'. Non-Windows platforms append the raw version string (e.g. 'iOS 17.0', 'Android 14'). Prefer this field over os + osVersion when displaying device OS to end users."
+  osComputed: String!
+  "Architecture of the device"
+  architecture: IdentityDeviceArch!
+  "Manufacturer of the device"
+  manufacturer: String!
+  "Model of the device"
+  model: String!
+  "When this device was last used - can be delayed from actual last use"
+  lastUsedAt: Time
+  "The time this device was registered on the external identity provider. May be null if not available from the identity provider"
+  createdAt: Time
+  "The time this device was last updated from the external identity provider. Only increments if the device is updated on the external identity provider as well."
+  updatedAt: Time!
+  "Other possible identifiers for the device"
+  aliases: [String!]!
+  "Potential entities this device is associated with"
+  entities: [IdentityEntityReference!]!
+  "Potential legacy entities this device is associated with. e.g. 'hostName:JohnDoes-Macbook-Pro"
+  legacyEntities: [String!]!
+  "Optional link to this device on the external identity provider portal. May be null if not supported."
+  externalLink: String
+}
+
+"Query options for service principals."
+input IdentityServicePrincipalsQuery {
+  "Optional filter to restrict the query to a specific identity provider. Otherwise all identity providers are included. Deprecated, use providers instead."
+  idpId: ID @deprecated(reason: "Use providers instead")
+  "Optional filter to restrict the query to specific identity providers. Otherwise all identity providers are included."
+  providers: [ID!]
+  "Paging offset"
+  offset: IdentityOffsetInput! = {offset: 0, limit: 25}
+  "The field to sort by"
+  sortBy: IdentityServicePrincipalSortBy! = DISPLAY_NAME
+  "The sort order"
+  sortOrder: IdentitySortOrder! = DESC
+  "Optional filter to restrict the query to service principals with a display name containing the provided substring. Otherwise all display names are included."
+  displayNameContains: String
+  "Optional filter to restrict the query to service principals with a specific status. Otherwise all statuses are included."
+  status: [IdentityServicePrincipalStatus!]
+  "Optional filter to restrict the query to service principals having password credentials. Otherwise all service principals are included."
+  hasPasswordCredentials: Boolean
+  "Optional filter to restrict the query to service principals having key credentials. Otherwise all service principals are included."
+  hasKeyCredentials: Boolean
+  "Optional filter to restrict the query to service principals with having the specific applicationId. Otherwise all service principals are included."
+  applicationId: String
+  "Optional filter to restrict the query to service principals with a specific resource type. Otherwise all resource types are included."
+  resourceType: [String!]
+  "Optional filter to restrict the query to service principals with a specific agent semantic role. Supports multi-select. Otherwise all service principals are included."
+  agentSemanticRole: [IdentityAgentSemanticRole!]
+  "Optional filter to include or exclude agent service principals. true = only agents, false = exclude agents. Omit to include all."
+  isAgent: Boolean
+}
+
+"Query response for service principals."
+type IdentityServicePrincipalsQueryResponse {
+  "The service principals that match the query"
+  servicePrincipals: [IdentityServicePrincipal!]!
+  "The total number of service principals that match the query"
+  total: Int64!
+}
+
+"Sort options for service principals."
+enum IdentityServicePrincipalSortBy {
+  "Sort by the service principal's display name"
+  DISPLAY_NAME
+  "Sort by the service principal's created at time"
+  CREATED_AT
+  "Sort by the service principal's last updated time"
+  UPDATED_AT
+  "Sort by the service principal's deleted at time"
+  DELETED_AT
+  "Sort by the service principal's ingested at time"
+  INGESTED_AT
+  "Sort by the service principal's resource type"
+  RESOURCE_TYPE
+}
+
+"Status of a service principal on an external identity provider"
+enum IdentityServicePrincipalStatus {
+  "Unknown status"
+  UNKNOWN
+  "Service principal is currently active"
+  ACTIVE
+  "Service principal is disabled, deprovisioned, or otherwise not active"
+  DISABLED
+  "Service principal has been deleted or otherwise removed from the identity provider"
+  DELETED
+}
+
+"Semantic role of a service principal in the agent identity hierarchy."
+enum IdentityAgentSemanticRole {
+  "Service principal is a blueprint principal that defines the template for agent identities."
+  AGENT_IDENTITY_BLUEPRINT_PRINCIPAL
+  "Service principal is an agent identity created from a blueprint."
+  AGENT_IDENTITY
+}
+
+"Installed entra applications (Service Principals) from an identity provider"
+type IdentityServicePrincipal {
+  "The unique identifier for this device on the identity provider."
+  id: String!
+  "The identity provider this device is associated with."
+  provider: IdentityProvider!
+  "The resource type of the service principal."
+  resourceType: String
+  "The display name of the service principal"
+  displayName: String!
+  "The applicationId of the service principal, Null if the service principal doesn't have one."
+  applicationId: String
+  "The status of the service principal. May be unknown if not available from the identity provider"
+  status: IdentityServicePrincipalStatus!
+  "When the service principal was created on the identity provider. May be null if not available from the identity provider"
+  createdAt: Time
+  "When the service principal was last updated from the external identity provider."
+  updatedAt: Time!
+  "The time this service principal was deleted on the external identity provider. Null if not deleted"
+  deletedAt: Time
+  "When we first started tracking this service principal."
+  ingestedAt: Time!
+  "Optional link to this service principal on the external identity provider portal. May be null if not supported."
+  externalLink: String
+  "Risk Score. Null if this service principal has not been scored yet."
+  riskScore: Float
+  "Risk Score Severity. UNKNOWN when the service principal has no risk score."
+  riskScoreSeverity: IdentityRiskScoreSeverity!
+  "Structured explanation of which features contributed to the risk score. Note: this is only populated when queried by single service principal query."
+  riskScoreExplanations: IdentityRiskScoreExplanations
+  "Gets users that belong to this group. Search is an optional search for caseless text matching against the user's display name."
+  userOwners(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentitiesQueryResponse!
+  "Gets service principals that own this group. Search is an optional search for caseless text matching against the service principal's display name."
+  servicePrincipalOwners(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityServicePrincipalsQueryResponse!
+  "App role assignments granted to this service principal. Search filters by resource display name."
+  appRoleAssignments(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityEntraAppRoleAssignmentsQueryResponse!
+  "Delegated OAuth2 permission grants held by this service principal. Search filters by permission scope."
+  oauth2PermissionGrants(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityEntraOauth2PermissionGrantsQueryResponse!
+  "Semantic role in the agent identity hierarchy (blueprint principal, agent identity). Null for service principals that are not part of the agent identity framework."
+  agentSemanticRole: IdentityAgentSemanticRole
+  "The blueprint service principal that this agent identity was created from. Null if this service principal is not an agent identity or has no blueprint."
+  agentIdentityBlueprint: IdentityServicePrincipal
+  "Agent identities created from this blueprint. Only populated when agentSemanticRole is AGENT_IDENTITY_BLUEPRINT_PRINCIPAL."
+  blueprintAgentIdentities(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityServicePrincipalsQueryResponse!
+  "Gets user sponsors of this agent identity or blueprint. Search is an optional search for caseless text matching against the user's display name."
+  userSponsors(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentitiesQueryResponse!
+  "Gets group sponsors of this agent identity or blueprint. Search is an optional search for caseless text matching against the group's display name."
+  groupSponsors(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityGroupsQueryResponse!
+  "Gets service principal sponsors of this agent identity or blueprint. Search is an optional search for caseless text matching against the service principal's display name."
+  servicePrincipalSponsors(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityServicePrincipalsQueryResponse!
+}
+
+"Query response for Entra app role assignments."
+type IdentityEntraAppRoleAssignmentsQueryResponse {
+  "The app role assignments that match the query"
+  appRoleAssignments: [IdentityEntraAppRoleAssignment!]!
+  "The total number of app role assignments that match the query"
+  total: Int64!
+}
+
+"An Entra app role assignment granted to a service principal."
+type IdentityEntraAppRoleAssignment {
+  "The unique identifier for this app role assignment."
+  id: String!
+  "The ID of the app role granted."
+  appRoleId: String!
+  "The ID of the resource application that defined the app role."
+  resourceId: String!
+  "The ID of the principal (service principal) that was granted the app role."
+  principalId: String!
+  "The type of the principal (e.g. ServicePrincipal)."
+  principalType: String!
+  "The display name of the resource application."
+  resourceDisplayName: String!
+  "The display name of the principal."
+  principalDisplayName: String!
+  "The human-readable name of the app role (e.g. \"Application.ReadWrite.All\"). Null when the resource SP is not yet tracked in Taegis."
+  appRoleName: String
+  "When the app role assignment was created on the identity provider. Null if not available."
+  createdAt: Time
+}
+
+"Whether the OAuth2 permission grant applies to all users or a specific principal."
+enum IdentityEntraOauth2ConsentType {
+  "Unrecognized consent type."
+  UNKNOWN
+  "Admin consent — applies to all users in the tenant."
+  ALL_PRINCIPALS
+  "User consent — applies to a specific user (see principalId)."
+  PRINCIPAL
+}
+
+"A delegated OAuth2 permission grant held by a service principal."
+type IdentityEntraOauth2PermissionGrant {
+  "The unique identifier for this permission grant."
+  id: String!
+  "The ID of the resource service principal being accessed (e.g. Microsoft Graph)."
+  resourceId: String!
+  "The display name of the resource service principal (e.g. \"Microsoft Graph\"). Null when the resource SP is not yet tracked in Taegis."
+  resourceDisplayName: String
+  "OAuth2 scopes included in this grant."
+  permissionScopes: [String!]!
+  "Whether this is an admin consent grant (ALL_PRINCIPALS) or user consent (PRINCIPAL)."
+  consentType: IdentityEntraOauth2ConsentType!
+  "The ID of the consenting user when consentType is PRINCIPAL. Null for admin consent grants."
+  principalId: String
+  "The display name of the consenting user for PRINCIPAL consent grants. Null for ALL_PRINCIPALS admin consent."
+  grantedToDisplayName: String
+  "When this grant was last updated in Taegis."
+  updatedAt: Time!
+}
+
+"Query response for Entra OAuth2 permission grants."
+type IdentityEntraOauth2PermissionGrantsQueryResponse {
+  "The OAuth2 permission grants that match the query."
+  oauth2PermissionGrants: [IdentityEntraOauth2PermissionGrant!]!
+  "The total number of OAuth2 permission grants that match the query."
+  total: Int64!
+}
+
+"Facet counts for a service principal query."
+type IdentityServicePrincipalsFacetsResponse {
+  "The providers of applications in the query"
+  providers: [IdentityProviderFacet!]!
+  "Statuses of applications in the query"
+  status: [IdentityServicePrincipalStatusFacet!]!
+  "Count of applications with/without password credentials"
+  hasPasswordCredentials: [IdentityBoolFacet!]!
+  "Count of applications with/without key credentials"
+  hasKeyCredentials: [IdentityBoolFacet!]!
+  "Count of applications by resource type"
+  resourceType: [IdentityStringFacet!]!
+  "Count of service principals that are/aren't agents"
+  isAgent: [IdentityBoolFacet!]!
+  "Count of service principals by agent semantic role"
+  agentSemanticRole: [IdentityAgentSemanticRoleFacet!]!
+}
+
+"An identity alongside how many alerts they have. Note that while it says OpenAlerts its no longer just open alerts but depends on the query."
+type IdentityOpenAlerts {
+  "The identities with alerts"
+  identity: Identity
+  "The number of critical alerts for the identity"
+  critical: Int64!
+  "The number of high alerts for the identity"
+  high: Int64!
+  "The number of medium alerts for the identity"
+  medium: Int64!
+  "The number of low alerts for the identity"
+  low: Int64!
+  "The number of informational alerts for the identity"
+  info: Int64!
+}
+
+"A group from an identity provider."
+type IdentityGroup {
+  "The unique identifier for this group on the identity provider."
+  id: String!
+  "The identity provider this group is associated with."
+  provider: IdentityProvider!
+  "The display name of the service principal"
+  displayName: String!
+  "The description of the group, if available"
+  description: String
+  "Indicates whether this group can be assigned to a Microsoft Entra role"
+  isAssignableToRoles: Boolean!
+  "Specifies whether the group is mail-enabled."
+  isMailEnabled: Boolean!
+  "Specifies whether the group is a security group"
+  isSecurityEnabled: Boolean!
+  "Specifies whether the group is deleted"
+  isDeleted: Boolean!
+  "The security identifier of the group for on prem-AD"
+  onPremiseSID: String
+  "The last time this group was synced from on-premises AD. May be null if not synced from on-premises AD."
+  onPremiseLastSyncAt: Time
+  "Whether on-premises sync is enabled for this group."
+  onPremiseSyncEnabled: Boolean!
+  "The on-premises SAM account name. May be null if not synced from on-premises AD."
+  onPremiseSamAccountName: String
+  "The on-premises NetBIOS name. May be null if not synced from on-premises AD."
+  onPremiseNetBiosName: String
+  "The security identifier of the group"
+  securityIdentifier: String
+  "When the group will expire. Null if not set."
+  expirationTime: Time
+  "When the group was deleted on the identity provider. May be null if not available from the identity provider or the group is not deleted."
+  deletedAt: Time
+  "When the group was created on the identity provider. May be null if not available from the identity provider"
+  createdAt: Time
+  "When the group was last updated from the external identity provider."
+  updatedAt: Time!
+  "When we first started tracking this group."
+  ingestedAt: Time!
+  "Optional link to this group on the external identity provider portal. May be null if not supported."
+  externalLink: String
+  "Gets users that belong to this group. Search is an optional search for caseless text matching against the user's display name."
+  userMembers(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentitiesQueryResponse!
+  "Gets service principals that belong to this group. Search is an optional search for caseless text matching against the service principal's display name."
+  servicePrincipalMembers(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityServicePrincipalsQueryResponse!
+  "Gets groups that belong to this group. Search is an optional search for caseless text matching against the group's display name."
+  groupMembers(search: String, offset: IdentityOffsetInput! = {offset: 0, limit: 25}): IdentityGroupsQueryResponse!
+}
+
+"Facet counts for groups query."
+type IdentityGroupFacetsResponse {
+  "The identity providers of the groups in the query"
+  providers: [IdentityProviderFacet!]!
+  "The number of groups that are assignable to roles"
+  isAssignableToRoles: [IdentityBoolFacet!]!
+  "The number of groups that are mail enabled"
+  isMailEnabled: [IdentityBoolFacet!]!
+  "The number of groups that are security enabled"
+  isSecurityEnabled: [IdentityBoolFacet!]!
+  "The number of groups that are deleted"
+  isDeleted: [IdentityBoolFacet!]!
+}
+
+"Sort options for groups."
+enum IdentityGroupSortBy {
+  "Sort by the groups display name"
+  DISPLAY_NAME
+  "Sort by the groups created at time"
+  CREATED_AT
+  "Sort by the groups last updated time"
+  UPDATED_AT
+  "Sort by the groups deleted at time"
+  DELETED_AT
+  "Sort by the groups ingested at time"
+  INGESTED_AT
+  "Sort by the groups expiration time"
+  EXPIRATION_TIME
+}
+
+"Query options for service principals."
+input IdentityGroupsQuery {
+  "Optional filter to restrict the query to a specific identity provider. Otherwise all identity providers are included. Deprecated, use providers instead."
+  idpId: ID @deprecated(reason: "Use providers instead")
+  "Optional filter to restrict the query to specific identity providers. Otherwise all identity providers are included."
+  providers: [ID!]
+  "Paging offset"
+  offset: IdentityOffsetInput! = {offset: 0, limit: 25}
+  "The field to sort by"
+  sortBy: IdentityGroupSortBy! = DISPLAY_NAME
+  "The sort order"
+  sortOrder: IdentitySortOrder! = DESC
+  "Optional filter to restrict the query to service principals with a display name or SID containing the provided substring"
+  fuzzySearch: String
+  "If defined, only groups that are/aren't assignable to roles will be returned"
+  isAssignableToRoles: Boolean
+  "If defined, only groups that are/aren't mail enabled will be returned"
+  isMailEnabled: Boolean
+  "If defined, only groups that are/aren't security enabled will be returned"
+  isSecurityEnabled: Boolean
+  "If defined, only groups that are/aren't deleted will be returned"
+  isDeleted: Boolean
+}
+
+"Groups matching the query and the total number of groups across all pages."
+type IdentityGroupsQueryResponse {
+  "The groups that match the query"
+  groups: [IdentityGroup!]!
+  "The total number of groups that match the query"
+  total: Int64!
+}
+
+"""
+Health status for an identity provider. The health field is the overall signal;
+metadata explains WHY the status is what it is. Metadata shape varies by provider type.
+
+## metadata keys by provider type
+
+### ENTRA
+- `credentialExpiration` (string, RFC3339) — When the provider's certificate expires.
+  Expired → UNHEALTHY.
+- `integrationId` (int) — Parent TRIP integration ID.
+- `integrationUuid` (string) — Parent TRIP integration UUID.
+- `integrationName` (string) — Parent TRIP integration name.
+- `integrationStatus` (string) — Parent TRIP integration health status.
+- `childIntegrations` (array) — Child TRIP integrations. Each element:
+  - `id` (int) — Child integration ID (use to link to TRIP).
+  - `integrationUuid` (string) — Child integration UUID.
+  - `name` (string) — Child integration name.
+  - `status` (string) — Health status (`HEALTHY`, `UNHEALTHY`, `PROVISIONING_FAILED`).
+  - `productName` (string) — Product name (e.g. `telemetry_ingest`).
+  - `productId` (int) — Product ID (e.g. 5400).
+  All children broken during provisioning → PROVISIONING_FAILED.
+- `license` (object, optional) — Entra license info (name, status, isTrial, totalLicenses,
+  etc.). Only present after admin consent has been granted and license has been fetched.
+  This is the generic-path equivalent of IdentityProvider.license.
+- `reconciliation` (object, optional) — Written by the nightly reconciler after its first run.
+  - `reconsentRequired` (bool) — Whether admin re-consent is needed for ITDR permissions.
+  - `lastAttemptAt` (string, RFC3339) — When the reconciler last ran for this provider.
+  - `addedPermissions` (array) — Permissions added to the manifest this run. Each element: `action` (string), `reason` (string, optional).
+  - `addedRedirectURIs` (array of strings) — Redirect URIs patched onto the app registration this run.
+
+### ONPREM_AD
+- `domains` (object) — Per-domain health derived from live DCS data. Keys are domain names (e.g. `KC.LOCAL`).
+  Each value contains:
+  - `directorySourceId` (string) — DCS directory source ID for the domain.
+  - `status` (string) — Raw DCS source status (e.g. `active`, `syncing`, `inactive`, `unknown`).
+  - `healthStatus` (IdentityProviderHealthStatus) — Mapped health signal for this domain.
+  No domain configured yet → PENDING. DCS unavailable → status `unknown`, healthStatus PENDING.
+
+See `availableDirectorySources` for live DCS source data.
+"""
+type IdentityProviderHealth {
+  "The identity provider this health status belongs to."
+  provider: ID!
+  "Overall health signal."
+  health: IdentityProviderHealthStatus!
+  """
+  Provider-specific evidence explaining the health signal. Null when health
+  is PENDING (no data yet). See the type-level documentation for the key
+  contract per provider type.
+  """
+  metadata: Map
+  """
+  DCS directory sources of type activeDirectoryITDR available for this on-prem AD provider.
+  Null for non-AD provider types. Null when DCS is unavailable.
+  """
+  availableDirectorySources: [AvailableDirectorySource!]
+}
+
+"An AD directory source registered in DCS and available for ingestion."
+type AvailableDirectorySource {
+  "DCS directory source ID."
+  id: ID!
+  "AD domain name (e.g. CORP.LOCAL)."
+  domainName: String!
+  "Sync status as reported by DCS."
+  status: String!
+}
+
+"Health status for an identity provider"
+enum IdentityProviderHealthStatus {
+  "The identity provider is currently provisioning and does not yet have a verified health status"
+  PENDING
+  "The identity provider is healthy and ingesting data"
+  HEALTHY
+  "The identity provider has an issue and is not ingesting data or partially ingesting data"
+  UNHEALTHY
+  "The identity provider had a critical issue on setup and is not ingesting data"
+  PROVISIONING_FAILED
+}
+
+"License information for an identity provider"
+type IdentityProviderLicense {
+  "The license name"
+  name: String!
+  "The license status"
+  status: String!
+  "If the license is in trial"
+  isTrial: Boolean!
+  "The total number of licenses"
+  totalLicenses: Int64!
+  "The license created time"
+  createdAt: Time
+  "The license expiration time"
+  expiration: Time
+}
+
+"Public queries"
+type Query {
+  """
+  Returns the identity with the external id on the given identity provider. If the provider is null, all of your
+  providers will be searched. If there are multiple matches, a one will be selected non-deterministically. It is highly
+  recommended to provide the provider to avoid ambiguity.
+  """
+  identity(id: ID!, provider: ID): Identity
+  "Returns daily risk score history for an entity over the requested time range."
+  riskScoreHistory(input: RiskScoreHistoryQuery!): RiskScoreHistoryResponse!
+  "Returns all identities for the tenant-context."
+  identities(input: IdentitiesQuery! = {}): IdentitiesQueryResponse!
+  "Gets aggregated counts per facet for the identities based on the query parameters."
+  identityFacets(query: IdentitiesQuery! = {}): IdentityFacetsResponse!
+  """
+  Returns the device with the external id on the given identity provider. If the provider is null, all of your
+  providers will be searched. If there are multiple matches, a one will be selected non-deterministically. It is highly
+  recommended to provide the provider to avoid ambiguity.
+  """
+  identityDevice(id: ID!, provider: ID): IdentityDevice
+  "Returns all identity devices for the tenant-context matching your query."
+  identityDevices(input: IdentityDevicesQuery! = {}): IdentityDevicesQueryResponse!
+  "Gets aggregated counts per facet for the identity devices based on the query parameters."
+  identityDeviceFacets(query: IdentityDevicesQuery! = {}): IdentityDeviceFacetsResponse!
+  """
+  Returns the group with the external id on the given provider. If the provider is null, all of your
+  providers will be searched. If there are multiple matches, a one will be selected non-deterministically. It is highly
+  recommended to provide the provider to avoid ambiguity.
+  """
+  identityGroup(id: ID!, provider: ID): IdentityGroup
+  "Returns all groups for the tenant-context matching your query."
+  identityGroups(query: IdentityGroupsQuery! = {}): IdentityGroupsQueryResponse!
+  "Gets aggregated counts per facet for the identity groups based on the query parameters."
+  identityGroupFacets(query: IdentityGroupsQuery! = {}): IdentityGroupFacetsResponse!
+  "Returns all identity providers for the tenant-context."
+  identityProviders: [IdentityProvider!]!
+  "Returns the primary identity provider for the tenant-context. If there is no primary identity provider, the result is null."
+  primaryIdentityProvider: IdentityProvider @deprecated(reason: "The concept of primary identity providers will be removed in a future release")
+  """
+  Returns a list containing up to childLimit direct reports, up to parentLimit managers, and the identity itself.  Use
+  the manager field on the identity to determine the relationship between the identities. If the provider is null, all
+  of your identity providers will be searched, and if there is only one, it will be used. If there are multiple, one
+  will be selected non-deterministically. It is highly recommended to supply the provider to avoid ambiguity.
+  """
+  identityHierarchy(id: ID!, provider: ID, childLimit: Int! = 3 @allowInt, parentLimit: Int! = 5 @allowInt): IdentityHierarchy
+  """
+  Returns potential identities for the provided entities. It is possible for multiple identities to match for a single entity
+  or none at all. Use the legacyEntities field on the identity to determine which entities the identity is associated
+  with. If the provider is null, all of your identity providers will be searched.
+  """
+  identityForLegacyEntities(entities: [String!]!, provider: ID): [Identity!]!
+  """
+  Fast lookup for the identity of the given entities. It returns a map with a key for each input entity and a nullable
+  IdentityReference of just an identity id and provider id. If the identity is not found, the value will be null. This
+  is used for alert details to quickly check if any of the alert entities have identity context. If the provider is null,
+  all of your identity providers will be searched.
+  """
+  identityForLegacyEntitiesLookup(entities: [String!]!, provider: ID): Map!
+  """
+  Gets recorded generic profiles for an identity over the given time period. If no time is specified, it defaults to the
+  last seven days. If no provider is specified, all of your providers will be searched for a matching identity. If
+  multiple identities match, one will be selected non-deterministically. It is highly recommended to supply the provider.
+  """
+  identityGenericProfiles(id: ID!, provider: ID, startTime: Time, endTime: Time, feature: IdentityGenericProfileFeature!): IdentityGenericProfiles
+  "Gets the overview of the identities and identity ingestion in the tenant."
+  identitiesOverview(input: IdentitiesOverviewQuery! = {}): IdentitiesOverview!
+  """
+  Returns the service principal with the id on the given identity provider. If the provider is null, all of your providers
+  will be searched, and if there is only one, it will be used. If there are multiple, one will be selected non-deterministically.
+  It is highly recommended to supply the provider to avoid ambiguity.
+  """
+  identityServicePrincipal(id: ID!, provider: ID): IdentityServicePrincipal
+  "Returns all identity service principals for the tenant-context matching your query."
+  identityServicePrincipals(input: IdentityServicePrincipalsQuery! = {}): IdentityServicePrincipalsQueryResponse!
+  "Gets aggregated counts per facet for the service principals based on the query parameters."
+  identityServicePrincipalFacets(input: IdentityServicePrincipalsQuery! = {}): IdentityServicePrincipalsFacetsResponse!
+  """
+  Deprecated: use the Identity Risk Score and Findings query instead.
+  Returns identities with the most open alerts for the given time range. If no time range is specified the last 3 days is used.
+  Not guaranteed to be all open alerts for the identity, only certain alerts are accounted for to improve performance. If
+  the provider is null, all of your identity providers will be searched.
+  """
+  identitiesByOpenAlerts(provider: ID, limit: Int! = 10 @allowInt, earliest: Time, latest: Time): [IdentityOpenAlerts!]! @deprecated(reason: "Use Identity Risk Score and Findings query instead")
+  """
+  Deprecated: use identitiesByOpenAlerts instead.
+  Returns identities with the most alerts for the given time range. If no time range is specified the last 3 days is used.
+  Not guaranteed to be all alerts for the identity, only certain alerts are accounted for to improve performance. If
+  the provider is null, all of your identity providers will be searched.
+  """
+  identitiesByAlerts(provider: ID, limit: Int! = 10 @allowInt, earliest: Time, latest: Time): [IdentityOpenAlerts!]! @deprecated(reason: "Use identitiesByOpenAlerts instead")
+  "Returns the health status for all identity providers belonging to the caller's tenant."
+  identityProviderHealthStatuses: [IdentityProviderHealth!]!
+  "Returns identities that match any of the provided references."
+  identitiesByReferences(references: [IdentityReferenceInput!]!): [Identity!]!
+}
+
+"Public mutations"
+type Mutation {
+  """
+  Setup an identity provider. This will start ingestion of identities and posture. The credentials must match a known
+  structure for the given provider type. If a provider using the same credentials already exists, this will return an error.
+  Caller tenant must have the identity service enabled.
+  If the credentials contains a field called "keyId" it will be look for a private key matching that key generated from
+  the generateIdentityCertificate mutation.
+  """
+  setupIdentityProvider(type: IdentityProviderType!, credentials: Map!, options: IdentityProviderCreationOptions! = {}): SetupIdentityProviderResponse! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"]) @deprecated(reason: "Use startIdentityProviderSetup instead")
+  """
+  Begins Entra directory ownership verification. Call this BEFORE provisioning an
+  ENTRA identity provider.
+  
+  Takes no directory ID on purpose. The required input supplies only the portal
+  redirect URI and optional UI continuation data; the client cannot nominate
+  which Entra directory to target — that is decided by whichever administrator
+  completes the Microsoft consent screen, which is what makes the resulting
+  binding trustworthy.
+  
+  ## Client flow
+  
+  1. Call this mutation with the portal's allowed, registered `redirectUri`.
+     Optionally supply `clientState` to carry non-sensitive UI continuation data
+     through Entra's redirect. Keep `state` and `expiresAt`.
+  2. Navigate the customer's Entra administrator to `authorizeUrl`. Microsoft
+     prompts for consent and returns the authorization code from this same flow.
+  3. Read `code` and `state` from the redirect's query string.
+  4. Call `provisionIdentityProvider` with `authCode` = that code and
+     `verificationState` = that state.
+  
+  ## Error handling
+  
+  - An `error` query parameter means Microsoft could not complete authorization.
+    Restart from step 1.
+  - After `expiresAt` the challenge is rejected. Restart from step 1.
+  - `authCode` is single-use. If provisioning fails for any reason, restart from
+    step 1 rather than retrying with the same code.
+  """
+  beginEntraTenantVerification(input: BeginEntraTenantVerificationInput!): EntraTenantVerificationChallenge! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Intended to be used for Sophos or brand new Taegis customers. Assumes no pre-existing TRIP integrations or connections for playbooks.
+  This will automatically install the Microsoft Graph Ingestor and Identity Azure apps using the Sophos Master app.
+  """
+  startIdentityProviderSetup(type: IdentityProviderType!, options: StartIdentityProviderSetupOptions!): StartIdentityProviderSetupResponse! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"]) @deprecated(reason: "Use provisionIdentityProvider instead")
+  """
+  Provision an identity provider. Provider-specific configuration is passed as
+  key-value parameters, validated per type.
+  
+  ENTRA parameters:
+    - providerTenantId (legacy): required until the UI uses the verification flow.
+    - authCode and verificationState: supplied together from
+      beginEntraTenantVerification. When either is supplied, both are required;
+      the Microsoft-attested tenant ID is used and providerTenantId is ignored.
+      The code is single-use and short-lived, so restart verification after a
+      provisioning failure rather than retrying the same code.
+    - provisionTelemetryIngest (optional, default "true"): enable telemetry ingest
+    - provisionResponseActions (optional, default "true"): enable response action playbooks
+  
+  ONPREM_AD parameters:
+    - domains (required): JSON array of AD domain names, e.g. '["KC.LOCAL","CHILD.KC.LOCAL"]'
+  """
+  provisionIdentityProvider(type: IdentityProviderType!, input: ProvisionIdentityProviderInput!): ProvisionIdentityProviderResponse! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Sets up the required orchestration connection and playbooks to execute pre-configured response actions.
+  """
+  setupIdentityProviderResponseActions(provider: ID!): SetupIdentityProviderResponseActionsResponse! @hasPermission(object: "PlaybookInstance", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """Disables the response actions for the identity provider."""
+  disableIdentityProviderResponseActions(provider: ID!): DisableIdentityProviderResponseActionsResponse! @hasPermission(object: "PlaybookInstance", action: "delete") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Sets the given identity provider as the default provider for the tenant. The previous primary provider will be set to
+  non-primary.
+  Returns true if the provider was successfully set as primary. False if the provider doesn't exist.
+  """
+  setPrimaryIdentityProvider(id: ID!): Boolean! @hasPermission(object: "Integration", action: "update") @deprecated(reason: "The concept of primary identity providers will be removed in a future release")
+  "Renames the identity provider. Returns true if the provider was successfully renamed. False if the provider doesn't exist."
+  renameIdentityProvider(id: ID!, name: String!): Boolean! @hasPermission(object: "Integration", action: "update")
+  """
+  Disable an identity provider. This will stop any ingestion of identities or posture.
+  Returns true if the provider was successfully disabled. False if the provider doesn't exist.
+  """
+  disableIdentityProvider(id: ID!): Boolean! @hasPermission(object: "Integration", action: "delete")
+  """
+  Enables a previously disabled identity provider. This will restart ingestion of identities Caller tenant must have
+  the identity service enabled. Returns true if the provider was successfully enabled. False if the provider doesn't exist.
+  """
+  enableIdentityProvider(id: ID!): Boolean! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Deletes the identity provider and all its identities. Returns true if the provider was successfully deleted. False if
+  the provider wasn't disabled or doesn't exist. This is not reversible, use with caution.
+  """
+  deleteIdentityProvider(id: ID!): Boolean! @hasPermission(object: "Integration", action: "delete")
+  """
+  Generates a public/private key pair for the tenant-context. If the private key id is not provided, a new key pair will
+  be generated and assigned an id. The privateKeyId from the output certificate can be used in the startIdentityProviderSetup
+  mutation to associate the private key with the identity provider. If the expiration is not provided, the certificate
+  will be valid for 365 days.
+  """
+  generateIdentityCertificate(privateKeyID: ID, expiration: Time): IdentityCertificate! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Updates the credentials for the identity provider. The credentials must match a known structure for the given provider
+  type. If the credentials contains a field called "keyId" it will be look for a private key matching that key generated from
+  the generateIdentityCertificate mutation.
+  
+  Returns true if the provider was successfully updated. False if not.
+  """
+  updateIdentityProviderCredentials(id: ID!, credentials: Map!): Boolean! @hasPermission(object: "Integration", action: "update")
+  """
+  Retries provisioning of any of the identity provider's top-level TRIP integrations that are
+  currently in ProvisioningFailed. Looks up the identity provider, then asks TRIP to retry any of
+  its top-level TRIP integrations (the parent ITDR integration and the telemetry ingest
+  integrations) currently in ProvisioningFailed. Returns ok=true when retries were requested
+  successfully, or when no failed integrations required retry (idempotent no-op).
+  """
+  retryIdentityProviderProvisioning(id: ID!): RetryIdentityProviderProvisioningResponse! @hasPermission(object: "Integration", action: "update") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Links a DCS directory source to a domain on an on-prem AD identity provider.
+  Use availableDirectorySources from identityProviderHealthStatuses to find valid directorySourceIDs.
+  Domain is uppercased automatically. Replaces any existing link for that domain.
+  """
+  setADProviderDomainDirectorySource(providerID: ID!, domain: String!, directorySourceID: String!): IdentityProvider! @hasPermission(object: "Integration", action: "update")
+  """
+  Replaces the full set of DCS directory source links for an on-prem AD identity provider.
+  Use availableDirectorySources from identityProviderHealthStatuses to find valid directorySourceIDs.
+  Domains are uppercased automatically.
+  """
+  setADProviderDomainDirectorySources(providerID: ID!, domains: [ADProviderDomainSelectionInput!]!): IdentityProvider! @hasPermission(object: "Integration", action: "update")
+}

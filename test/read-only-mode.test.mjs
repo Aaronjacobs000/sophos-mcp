@@ -79,17 +79,17 @@ test("SOPHOS_READ_ONLY is off unless set, and a value it does not know stops the
 
 test("off by default: every tool is registered", async () => {
   const { tools } = await listTools({ readOnly: false });
-  assert.equal(tools.length, 362);
+  assert.equal(tools.length, 377);
   assert.ok(tools.some((t) => t.annotations.readOnlyHint === false), "write tools are registered");
 });
 
-test("read-only mode registers the 177 classified read tools and no write tool", async () => {
+test("read-only mode registers the 186 classified read tools and no write tool", async () => {
   const all = (await listTools({ readOnly: false })).tools;
   const { tools, counts } = await listTools({ readOnly: true });
   const names = new Set(tools.map((t) => t.name));
 
-  assert.equal(tools.length, 177);
-  assert.deepEqual(counts, { registered: 177, leftOut: 185 });
+  assert.equal(tools.length, 186);
+  assert.deepEqual(counts, { registered: 186, leftOut: 191 });
   for (const tool of tools) {
     assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} is annotated read-only`);
     assert.ok(READ_ONLY_TOOLS.has(tool.name), `${tool.name} is classified`);
@@ -99,7 +99,7 @@ test("read-only mode registers the 177 classified read tools and no write tool",
   }
   for (const name of Object.keys(READ_ONLY_EXCLUDED)) assert.ok(!names.has(name), `${name} is left out`);
   assert.ok(names.has("sophos_get_helm_values"), "the Helm values download is a read");
-  for (const name of ["sophos_isolate_endpoint", "sophos_wipe_mobile_device", "sophos_delete_endpoint", "sophos_fusion_update_case", "sophos_bulk_change_endpoint_group"]) {
+  for (const name of ["sophos_isolate_endpoint", "sophos_wipe_mobile_device", "sophos_delete_endpoint", "sophos_fusion_update_case", "sophos_bulk_change_endpoint_group", "sophos_set_endpoint_maintenance_mode", "sophos_restore_endpoint", "sophos_fusion_set_identity_finding_status", "sophos_fusion_set_identity_vip", "sophos_fusion_remove_identity_vip"]) {
     assert.ok(!names.has(name), `${name} is left out`);
   }
 });

@@ -75,6 +75,7 @@ import { registerFusionSearchTools } from "./tools/fusion-search.js";
 import { registerFusionInventoryTools } from "./tools/fusion-inventory.js";
 import { registerFusionAiDefensePolicyTools } from "./tools/fusion-ai-defense-policies.js";
 import { registerFusionAiDefenseActivityTools } from "./tools/fusion-ai-defense-activity.js";
+import { registerFusionIdentityTools } from "./tools/fusion-identity.js";
 
 async function main(): Promise<void> {
   // Load and validate config
@@ -183,6 +184,7 @@ async function main(): Promise<void> {
     registerFusionInventoryTools(server, fusionClient, sophosClient, tenantResolver);
     registerFusionAiDefensePolicyTools(server, fusionClient, tenantResolver);
     registerFusionAiDefenseActivityTools(server, fusionClient, tenantResolver);
+    registerFusionIdentityTools(server, fusionClient, tenantResolver);
 
     return server;
   };

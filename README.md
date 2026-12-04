@@ -5,7 +5,7 @@
 > Sophos. It calls the public Sophos APIs using credentials you supply. Use it at your own
 > risk, and raise problems as issues on this repository rather than with Sophos support.
 
-MCP (Model Context Protocol) server for the Sophos Fusion and Sophos Central APIs. Supports partner, organisation, and single-tenant credential types with automatic region routing. **362 tools** covering 25 Sophos API namespaces: the Sophos Central REST APIs plus the Sophos Fusion GraphQL APIs (`sophos_fusion_*`). Install it as a Claude Desktop extension (`.mcpb`), run it with npx, or host it yourself over streamable HTTP.
+MCP (Model Context Protocol) server for the Sophos Fusion and Sophos Central APIs. Supports partner, organisation, and single-tenant credential types with automatic region routing. **377 tools** covering 26 Sophos API namespaces: the Sophos Central REST APIs plus the Sophos Fusion GraphQL APIs (`sophos_fusion_*`). Install it as a Claude Desktop extension (`.mcpb`), run it with npx, or host it yourself over streamable HTTP.
 
 The npm package, the `.mcpb` bundle and the binaries keep the `sophos-central-mcp-server` name so existing installs update in place.
 
@@ -170,7 +170,7 @@ The script:
 npm test
 ```
 
-Builds, then runs the `node:test` suites in `test/` with `fetch` stubbed: the Fusion GraphQL transport (including the HTTP 200 with `errors` case), the QL builder, the reference-data cache, and the path-keyed retry for the intermittent case-write fault, the migration guard, the policy assignment and web profile writes (body shapes, refusals, target lookups and read-back) against an in-memory policy store, the no-retry rule for a POST or mutation after a 5xx, the read-modify-write and PATCH update tools, the request shapes of the tools checked against the published specs, the request shapes of the October 2026 bulk endpoint, S/MIME and Search tools and the November 2026 bulk change group and Helm values tools, the item and page totals the REST list tools report, the endpoint inventory's reduction to the latest snapshot and its stale flag, the AI Defense tools (request shapes, the HTTP 200 with `errors` case, not-found and deleted policies, the stale version hint, and the input checks that refuse before any call), read-only mode (the tool classification, the request guard refusing writes with no network call, and the default off), a registration check that lists all 362 tools over an in-memory transport and checks the descriptions for the measured warnings, the `SOPHOS_FUSION_GRAPHQL_URL` check, and the HTTP transport (Origin guard, bearer token, listen address, concurrent calls) run against an in-memory Sophos. Nothing in `npm test` reaches Sophos.
+Builds, then runs the `node:test` suites in `test/` with `fetch` stubbed: the Fusion GraphQL transport (including the HTTP 200 with `errors` case), the QL builder, the reference-data cache, and the path-keyed retry for the intermittent case-write fault, the migration guard, the policy assignment and web profile writes (body shapes, refusals, target lookups and read-back) against an in-memory policy store, the no-retry rule for a POST or mutation after a 5xx, the read-modify-write and PATCH update tools, the request shapes of the tools checked against the published specs, the request shapes of the October 2026 bulk endpoint, S/MIME and Search tools and the November 2026 bulk change group and Helm values tools, the item and page totals the REST list tools report, the endpoint inventory's reduction to the latest snapshot and its stale flag, the AI Defense tools (request shapes, the HTTP 200 with `errors` case, not-found and deleted policies, the stale version hint, and the input checks that refuse before any call), the December 2026 maintenance mode, endpoint restore, user delete and identity tools (request shapes, read-backs, and that no part of a leaked password is returned), read-only mode (the tool classification, the request guard refusing writes with no network call, and the default off), a registration check that lists all 377 tools over an in-memory transport and checks the descriptions for the measured warnings, the `SOPHOS_FUSION_GRAPHQL_URL` check, and the HTTP transport (Origin guard, bearer token, listen address, concurrent calls) run against an in-memory Sophos. Nothing in `npm test` reaches Sophos.
 
 To exercise the Fusion tools against a live tenant, put credentials in `.env` (or export them) and run:
 
@@ -200,7 +200,7 @@ It spawns the built server over stdio and calls the tools through an MCP client,
 - **Two API generations**: the Sophos Central REST APIs and the Sophos Fusion GraphQL APIs on one credential, with `sophos_fusion_*` tools for the GraphQL side
 - **Migration aware**: the Classic case and detection tools refuse a tenant that has moved to Sophos Fusion and name the `sophos_fusion_*` tool to use instead; `sophos_fusion_list_case_reference_data` reports the tenant type
 - **Server instructions**: sends clients that support them a short note on what the server covers and how to start
-- **Full API coverage**: 362 tools across endpoints, alerts, policies, firewalls, web filtering, licensing, audit events, email (including S/MIME), mobile, XDR, Data Lake search, cases, AI Defense, SIEM, and more
+- **Full API coverage**: 377 tools across endpoints, alerts, policies, firewalls, web filtering, licensing, audit events, email (including S/MIME), mobile, XDR, Data Lake search, cases, AI Defense, identity security (ITDR), SIEM, and more
 
 ## Screenshots
 
@@ -245,7 +245,7 @@ TRANSPORT=http
 
 Set `SOPHOS_READ_ONLY=true` when the server must not change anything in the tenants it can reach. It then has two guards, and either one stops a write by itself:
 
-- It registers only the tools classified as reads in `src/read-only.ts` (177 of the 362). Every write tool is left out, and so are 11 tools annotated read-only. Ten of them create something in the tenant or run on its devices: the detection, Data Lake, and Live Discover query runs, the Fusion Data Lake searches and the endpoint inventory built on them, the firewall config export, and the quarantine attachment downloads. The eleventh, `sophos_get_ba_pricing`, is a POST that might store something. A tool added later stays out until someone classifies it.
+- It registers only the tools classified as reads in `src/read-only.ts` (186 of the 377). Every write tool is left out, and so are 11 tools annotated read-only. Ten of them create something in the tenant or run on its devices: the detection, Data Lake, and Live Discover query runs, the Fusion Data Lake searches and the endpoint inventory built on them, the firewall config export, and the quarantine attachment downloads. The eleventh, `sophos_get_ba_pricing`, is a POST that might store something. A tool added later stays out until someone classifies it.
 - Every outgoing request passes a guard that refuses any method but GET and HEAD. The exceptions are the OAuth token request, Fusion GraphQL documents with no mutation or subscription, and four REST searches: alerts, quarantine, post-delivery quarantine, and firewall threat feed indicators. A refused call returns an error before a token is fetched or anything is sent.
 
 `true`, `1`, `on`, and `yes` turn it on. A value the server does not recognize stops it at startup.
@@ -259,7 +259,7 @@ The server speaks to two Sophos API generations on one credential:
 - **Sophos Central REST APIs** (retained). Every tool without the `fusion` prefix. Regional hosts, discovered from `/whoami/v1`.
 - **Sophos Fusion GraphQL APIs** (new, 18/09/2026). The `sophos_fusion_*` tools. One endpoint, `https://api.taegis.sophos.com/graphql`, same token, same `X-Tenant-ID` header. Filters are written in Fusion Query Language (QL). Case types, statuses and verdicts are tenant reference data resolved to IDs at runtime, case severity is an integer (2 to 10), and assignees are Subject IDs, not email addresses. A GraphQL failure arrives as HTTP 200 with an `errors` array; the client treats that as an error, and a partial response (data plus errors) is returned with a `warnings` list rather than as a clean result.
 
-Sophos is moving tenants to Fusion over the coming months (the [upgrade centre](https://community.sophos.com/sophos-xdr/sophos-xdr-mdr-expansion/upgrade-center) announces each account's slot). This is a point in time change, not a fallback: once a tenant has moved, the Classic Cases and Detections REST APIs reference the pre-migration Sophos Central objects, so their answers are wrong rather than stale. The Classic tools therefore check which world a tenant is in before every call, using the tenant record's `xdrOwnership` from the Fusion GraphQL endpoint (`sophos` means not yet upgraded, `securityOperations` means upgraded; case types don't decide it, because a tenant not yet upgraded can list them too; a tenant Fusion does not hold at all gets a 503 "not found or not accessible", which reads as not moved; each answer is held for 15 minutes, and when `xdrOwnership` can't be read, an empty case type list still means not moved and anything else runs the Classic tool with a warning), and refuse a migrated tenant with a message naming the `sophos_fusion_*` tool to use. For a tenant that has not moved they stay correct and carry no deprecation label. Fusion holds a separate case set (a UUID plus a short ID such as `P-12345` or the older `CSE00001`) and neither ID form resolves in the other API. Live Discover and XDR Query are unaffected. Data Lake search over GraphQL shipped on 12/10/2026 as the Search GraphQL API (`sophos_fusion_create_search` and friends); the SQL XDR Query API stays available, and `sophos_run_xdr_query` stays on it. The AI Defense Policy and Activity GraphQL APIs shipped on 15/10/2026 and run on the same endpoint (`sophos_fusion_ai_defense_*`). Fusion tools for events, threat timeline and live endpoint search are planned.
+Sophos is moving tenants to Fusion over the coming months (the [upgrade centre](https://community.sophos.com/sophos-xdr/sophos-xdr-mdr-expansion/upgrade-center) announces each account's slot). This is a point in time change, not a fallback: once a tenant has moved, the Classic Cases and Detections REST APIs reference the pre-migration Sophos Central objects, so their answers are wrong rather than stale. The Classic tools therefore check which world a tenant is in before every call, using the tenant record's `xdrOwnership` from the Fusion GraphQL endpoint (`sophos` means not yet upgraded, `securityOperations` means upgraded; case types don't decide it, because a tenant not yet upgraded can list them too; a tenant Fusion does not hold at all gets a 503 "not found or not accessible", which reads as not moved; each answer is held for 15 minutes, and when `xdrOwnership` can't be read, an empty case type list still means not moved and anything else runs the Classic tool with a warning), and refuse a migrated tenant with a message naming the `sophos_fusion_*` tool to use. For a tenant that has not moved they stay correct and carry no deprecation label. Fusion holds a separate case set (a UUID plus a short ID such as `P-12345` or the older `CSE00001`) and neither ID form resolves in the other API. Live Discover and XDR Query are unaffected. Data Lake search over GraphQL shipped on 12/10/2026 as the Search GraphQL API (`sophos_fusion_create_search` and friends); the SQL XDR Query API stays available, and `sophos_run_xdr_query` stays on it. The AI Defense Policy and Activity GraphQL APIs shipped on 15/10/2026 and run on the same endpoint (`sophos_fusion_ai_defense_*`), and so do the four identity security APIs released 03/12/2026 (`sophos_fusion_list_identities` and the other identity tools). Fusion tools for events, threat timeline and live endpoint search are planned.
 
 Two Fusion case writes, `createCase` and `addEvidenceToCase`, fail 74% of the time with `not allowed` on `partnerPreferences` from `investigations-v2`. It is an intermittent downstream fault, not authorisation: the identical call succeeds on retry, and `updateCase` does not carry the fault at all. Measured on a live tenant 22/09/2026: 111 faults in 150 calls, drifting from 60% to 85% across four samples six minutes apart. The client retries a call whose first error path is `partnerPreferences`, and only that, up to 20 times with a short backoff, which leaves about 1 call in 410 failing at the measured rate and about 1 in 26 at the worst rate observed; an error naming the operation in its path is a real input or permission error and surfaces at once.
 
@@ -296,17 +296,20 @@ Two Fusion case writes, `createCase` and `addEvidenceToCase`, fail 74% of the ti
 | `sophos_acknowledge_alert` | Mark an alert as reviewed |
 | `sophos_search_alerts` | Advanced search with structured filters and sorting |
 
-### Endpoints (21 tools)
+### Endpoints (24 tools)
 
 | Tool | Description |
 |------|-------------|
-| `sophos_list_endpoints` | List endpoints with health/OS/hostname/isolation/last-seen filters (`last_seen_before: "-P30D"` with `limit: 1` counts stale devices) |
+| `sophos_list_endpoints` | List endpoints with health/OS/hostname/isolation/maintenance mode/last-seen filters (`last_seen_before: "-P30D"` with `limit: 1` counts stale devices) |
 | `sophos_get_endpoint` | Get full endpoint detail |
 | `sophos_scan_endpoint` | Trigger an on-demand scan |
 | `sophos_isolate_endpoint` | Network-isolate a compromised endpoint |
 | `sophos_release_endpoint` | Release an endpoint from isolation |
-| `sophos_delete_endpoint` | Delete a specific endpoint |
-| `sophos_bulk_delete_endpoints` | Bulk delete multiple endpoints |
+| `sophos_delete_endpoint` | Delete a specific endpoint (restorable) |
+| `sophos_bulk_delete_endpoints` | Bulk delete multiple endpoints (restorable) |
+| `sophos_restore_endpoint` | Restore a deleted endpoint with its ID, group and policy assignments |
+| `sophos_bulk_restore_endpoints` | Restore up to 100 deleted endpoints |
+| `sophos_set_endpoint_maintenance_mode` | Turn maintenance mode on (with an optional expiry) or off for one endpoint |
 | `sophos_get_tamper_protection` | Get tamper protection status and password |
 | `sophos_toggle_tamper_protection` | Enable/disable tamper protection |
 | `sophos_get_adaptive_attack_protection` | Get adaptive attack protection status |
@@ -321,6 +324,10 @@ Two Fusion case writes, `createCase` and `addEvidenceToCase`, fail 74% of the ti
 | `sophos_bulk_scan_endpoints` | Scan up to 500 endpoints in one request |
 | `sophos_bulk_reset_endpoint_health` | Reset health to green and clear all alerts on up to 500 Windows and Linux endpoints |
 | `sophos_bulk_update_tamper_protection` | Turn tamper protection on or off, or generate a new password, on up to 200 endpoints |
+
+Deleting an endpoint is not permanent: tested 05/12/2026, the record left the endpoint list, its group and its policy assignments, and a restore brought it back about a second later with the same ID, group, policy assignments and tamper protection password. There is no API that lists deleted endpoints and Sophos documents no retention period, so keep the IDs you delete.
+
+Maintenance mode: Sophos records the request (`desired_state`) at once, and `actual_state` changes only when the endpoint applies it. Sophos does not document what maintenance mode changes on the device. On an offline endpoint (05/12/2026), a request changed no other field Sophos reports (health, tamper protection, isolation, services), raised no alert, and left `ENTER_MAINTENANCE_MODE` and `EXIT_MAINTENANCE_MODE` entries in the audit log. Its effect on a running device is not yet measured.
 
 ### Endpoint Settings (27 tools)
 
@@ -424,7 +431,7 @@ Web profiles: setting `endpoint.web-control.web-profile-id` also sends `filter-b
 | `sophos_get_user` | Get user detail |
 | `sophos_create_user` | Create a directory user |
 | `sophos_update_user` | Update a user |
-| `sophos_delete_user` | Delete a user |
+| `sophos_delete_user` | Delete a user (not AD-synced users or admins) |
 | `sophos_list_user_groups` | List directory user groups |
 | `sophos_get_user_group` | Get user group detail |
 | `sophos_create_user_group` | Create a user group |
@@ -578,6 +585,27 @@ The live API differs from the published reference in two places (07/11/2026). It
 | `sophos_fusion_ai_defense_inventory_summary` | App and user counts by risk level |
 | `sophos_fusion_ai_defense_get_settings` | Onboarding status and selections, and the AI Defense license state |
 | `sophos_fusion_ai_defense_update_settings` | Set the onboarding status and selections |
+
+### Fusion Identity (12 tools)
+
+The four identity security GraphQL APIs released 03/12/2026 (Identity, Identity Findings, Identity Posture and Dark Web Intelligence, all v1) on the same Fusion endpoint: the identities Sophos ITDR ingests from Microsoft Entra ID and on-premises Active Directory, the findings its posture checks raise, the identity risk score over time, credential breaches and VIP records. A tenant without ITDR answers the reads with empty lists, and the VIP writes need the ITDR service.
+
+No tool returns any part of a leaked password: the breaches list never requests the masked password field, and a credential leak finding's result and history carry a `masked_password` key that the tools remove. Measured on a tenant with ITDR data (05/12/2026): the reference's `IdentityProvider.license` field is not in the live schema; posture status needs a provider ID although the reference marks it optional, so the tool reads each provider in turn; one identity's risk history accepts whole UTC days and at most 30 of them; a tenant with no identity findings gets an error, not an empty answer, for its overall risk, which the tool reports as no score yet; and setting a finding to the status it already has is an error, so the tool reads it first and sends nothing.
+
+| Tool | Description |
+|------|-------------|
+| `sophos_fusion_list_identities` | Identities with MFA, admin, guest, compromised, VIP and risk score; filter on any of them |
+| `sophos_fusion_get_identity` | One identity with its risk score explanation and VIP record |
+| `sophos_fusion_list_identity_findings` | Posture and risk findings, by status, severity, category, check or user |
+| `sophos_fusion_get_identity_finding` | One finding with its check, remediation, result and status history |
+| `sophos_fusion_get_identity_risk_trend` | The tenant's identity risk score now and by day, week or month |
+| `sophos_fusion_get_identity_risk_history` | One identity's daily risk score, up to 30 days |
+| `sophos_fusion_list_identity_breaches` | Leaked credentials by user, domain, breach and password type, with no password data |
+| `sophos_fusion_get_identity_posture_status` | Posture report status and last run per identity provider |
+| `sophos_fusion_list_identity_providers` | Entra and AD identity providers with their health |
+| `sophos_fusion_set_identity_finding_status` | Resolve, dismiss or reopen a finding, read back |
+| `sophos_fusion_set_identity_vip` | Make an identity a VIP or replace its VIP record, read back |
+| `sophos_fusion_remove_identity_vip` | Remove VIP status, returning the old record |
 
 ### Detections (6 tools)
 
@@ -910,6 +938,8 @@ src/
 │   ├── queries/search.ts        # Search v1 documents: create, get-or-create, status, results
 │   ├── queries/ai-defense-policy.ts    # AI Defense Policy v1 documents
 │   ├── queries/ai-defense-activity.ts  # AI Defense Activity v1 documents
+│   ├── queries/identity*.ts     # Identity, Identity Findings, Identity Posture, Dark Web Intelligence v1 documents
+│   ├── identity.ts              # Masked password filter, identity error translation and row formatters
 │   ├── ai-defense.ts            # AI Defense input schemas, time window, error translation
 │   ├── inventory.ts             # Inventory QL, latest snapshot per device, stale flag
 │   ├── case-reference-data.ts   # Per-tenant cache of case types, statuses, verdicts
@@ -925,6 +955,7 @@ src/
 │   ├── fusion-inventory.ts      # Sophos Fusion endpoint inventory with last seen
 │   ├── fusion-ai-defense-policies.ts  # Sophos AI Defense policies, previews, templates (GraphQL)
 │   ├── fusion-ai-defense-activity.ts  # Sophos AI Defense activity, inventory, settings (GraphQL)
+│   ├── fusion-identity.ts       # Sophos ITDR identities, findings, risk, breaches, posture, VIPs (GraphQL)
 │   ├── tenants.ts               # Tenant listing (partner/org only)
 │   ├── partner.ts               # Partner admin, roles, billing (partner/org only)
 │   ├── alerts.ts                # Alert list, get, acknowledge, search
@@ -953,7 +984,7 @@ src/
 └── types/sophos.ts              # Sophos API response types
 ```
 
-Packaging files at the repo root: `manifest.json` (MCPB manifest, regenerated by the build), `scripts/build-mcpb.mjs` (bundle builder), and `.mcpbignore` (extra exclusions applied when packing). `schemas/fusion/` holds the eight Fusion GraphQL schemas as downloaded from `https://developer.sophos.com/assets/graphql/<api>.graphql` (five on 21/09/2026, `search-v1` on 29/10/2026, the two AI Defense schemas on 07/11/2026), unmodified, for reference and for diffing when Sophos changes them. `test/` holds the `node:test` suites and `scripts/fusion-smoke.mjs` the live check.
+Packaging files at the repo root: `manifest.json` (MCPB manifest, regenerated by the build), `scripts/build-mcpb.mjs` (bundle builder), and `.mcpbignore` (extra exclusions applied when packing). `schemas/fusion/` holds the twelve Fusion GraphQL schemas as downloaded from `https://developer.sophos.com/assets/graphql/<api>.graphql` (five on 21/09/2026, `search-v1` on 29/10/2026, the two AI Defense schemas on 07/11/2026, the four identity schemas on 05/12/2026), unmodified, for reference and for diffing when Sophos changes them. `test/` holds the `node:test` suites and `scripts/fusion-smoke.mjs` the live check.
 
 ## Security
 

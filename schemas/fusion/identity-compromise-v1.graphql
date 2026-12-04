@@ -1,0 +1,495 @@
+directive @key(fields: String!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @hasPermission(object: String!, action: String!) on FIELD_DEFINITION
+
+directive @entityResolver(multi: Boolean) on OBJECT
+
+directive @allowInt(reason: String) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @goTag(key: String!, value: String) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+
+directive @hasService(anyOf: [String!]!) on FIELD_DEFINITION
+
+"A timestamp type"
+scalar Time
+
+"A duration type"
+scalar Duration
+
+"A scalar for 64-bit integers"
+scalar Int64
+
+"Query Options for IdentityCompromiseMetrics"
+input IdentityCompromiseMetricsQuery {
+  "The start time window for the metrics inclusive, if not included default to 30 days ago"
+  startTime: Time
+  "The end time window for the metrics exclusive, if not included default to now"
+  endTime: Time
+  "The interval for the metrics, if not included default to 1 day"
+  interval: Duration
+}
+
+"""
+The IdentityCompromiseMetrics type represents aggregated metrics for identity compromise events for monitored domains.
+"""
+type IdentityCompromiseMetrics {
+  "The number of active breaches"
+  activeBreaches: CompromiseMetric!
+  "The number of breached accounts"
+  plaintextPasswords: CompromiseMetric!
+  "The number of hashed passwords"
+  hashedPasswords: CompromiseMetric!
+  "The number of unique passwords"
+  uniquePasswords: CompromiseMetric!
+  "The number of breach sources"
+  breachSources: CompromiseMetric!
+  "The number of breached accounts"
+  breachedAccounts: CompromiseMetric!
+  "The number of breached admin accounts"
+  breachedAdminAccounts: CompromiseMetric!
+  "The average number of breaches per domain"
+  avgBreachesPerDomain: CompromiseMetric!
+  "The number of VIP accounts with active credential leaks"
+  vipAccountLeaks: CompromiseMetric!
+}
+
+"""
+CompromiseMetricUnit defines the unit of measurement a metric was calculated from.
+"""
+enum CompromiseMetricUnit {
+  BREACH
+  PASSWORD
+  SOURCE
+  ACCOUNT
+}
+
+"Type Representing a CompromiseMetric UI Component"
+type CompromiseMetric {
+  "The latest value of the component"
+  value: Float!
+  "The percent change over the time window"
+  percentChange: Float!
+  "The sparkline data for the component, one number per interval"
+  sparklineData: [Float!]!
+  "The unit of measurement for the metric"
+  unit: CompromiseMetricUnit!
+}
+
+"An email domain that can be used for identity compromise monitoring"
+type PotentialCompromiseDomain {
+  "The domain"
+  domain: String!
+  "The number of users with this domain"
+  userCount: Int64!
+}
+
+"Query Options for IdentityCompromiseDomains"
+input IdentityCompromiseDomainsQuery {
+  "Paging offset"
+  offset: BreachesPaging! = {offset: 0, limit: 25}
+  "The field to sort by"
+  sortBy: IdentityCompromiseDomainSortBy! = DOMAIN
+  "The sort order"
+  sortOrder: BreachesSortOrder! = ASC
+  "Filter by domains name"
+  domains: [String!]
+  "Filter by verificationStatus"
+  verificationStatus: IdentityCompromiseDomainVerificationStatus
+  "Filter by whether the domain is currently monitored"
+  isMonitored: Boolean
+  "Filter by whether the domain was manually added rather than discovered through identity ingestion"
+  isManual: Boolean
+}
+
+"Domains matching the query parameters for identity compromise monitoring."
+type IdentityCompromiseDomainsResponse {
+  "The list of domains that match the query"
+  domains: [IdentityCompromiseDomain!]!
+  "The total number of domains that match the query"
+  totals: Int64!
+}
+
+"Fields available for sorting identity compromise domains."
+enum IdentityCompromiseDomainSortBy {
+  "Sort by domain name"
+  DOMAIN
+}
+
+"An email domain that can be used for identity compromise monitoring"
+type IdentityCompromiseDomain {
+  "The domain"
+  domain: String!
+  "True if this domain is currently being monitored for identity compromise."
+  isMonitored: Boolean!
+  "True if this domain was manually added rather than discovered through identity ingestion."
+  isManual: Boolean!
+  "The verification status of the domain for identity compromise monitoring."
+  verificationStatus: IdentityCompromiseDomainVerificationStatus
+  "The DNS TXT record name (host/label only, without the domain) to publish under `domain` for verification. Only set when isManual is true."
+  recordName: String
+  "The DNS TXT record value to publish for verification. Only set when isManual is true."
+  recordValue: String
+  "When the current challenge expires if not verified by then. Only set when isManual is true."
+  expiresAt: Time
+  "When the domain was successfully DNS-TXT verified, if ever. Only set when isManual is true."
+  verifiedAt: Time
+}
+
+"Lifecycle status of a manually submitted DNS-TXT domain-verification."
+enum IdentityCompromiseDomainVerificationStatus {
+  PENDING
+  VERIFIED
+  EXPIRED
+  FAILED
+}
+
+"Available fields to sort breach records by."
+enum BreachesSort {
+  BREACH_DATE
+  PUBLISH_DATE
+  LEAKED_DATE
+}
+
+"Available order to sort breach records by."
+enum BreachesSortOrder {
+  ASC
+  DESC
+}
+
+"Used to set sorting parameters for fetching breach records."
+input BreachesSorting {
+  "The field to sort breaches by."
+  sortBy: BreachesSort! = PUBLISH_DATE
+  "The order to sort breaches by."
+  sortOrder: BreachesSortOrder! = DESC
+}
+
+"Used to set paging parameters for fetching breach records."
+input BreachesPaging {
+  "Paging limit defaults to 100. Maximum limit value is 500. If limit is over 500, limit will default to 500. If limit is less than or equal to 0, limit will default to 100."
+  limit: Int64! = 100
+  "Paging offset defaults to 0."
+  offset: Int64! = 0
+}
+
+"Used for returning a string type facet."
+type BreachesStringFacet {
+  "The distinct value of the facet."
+  value: String!
+  "A human readable label for the value."
+  label: String
+  "The count of the distinct value."
+  count: Int64!
+}
+
+"Used for returning a boolean type facet."
+type BreachesBooleanFacet {
+  "The distinct value of the facet."
+  value: Boolean!
+  "The count of the distinct value."
+  count: Int64!
+}
+
+"Describes the status of a breach."
+enum BreachStatus {
+  ACTIVE
+  INACTIVE
+}
+
+"Used for returning a BreachStatus type facet."
+type BreachesBreachStatusFacet {
+  "The distinct value of the facet."
+  value: BreachStatus!
+  "The count of the distinct value."
+  count: Int64!
+}
+
+"Describes the password type of a Breach."
+enum BreachPasswordType {
+  HASHED
+  PLAINTEXT
+}
+
+"Used for returning a BreachPasswordType facet."
+type BreachesPasswordTypeFacet {
+  "The distinct value of the facet."
+  value: BreachPasswordType!
+  "The count of the distinct value."
+  count: Int64!
+}
+
+"Used for returning distinct facet values and their associated counts."
+type BreachesFacets {
+  "Distinct breach source values and their counts."
+  breachSource: [BreachesStringFacet!]!
+  "Distinct breach status values and their counts."
+  breachStatus: [BreachesBreachStatusFacet!]!
+  "Distinct username values and their counts."
+  username: [BreachesStringFacet!]!
+  "Distinct password type values and their counts."
+  passwordType: [BreachesPasswordTypeFacet!]!
+  "Distinct domain values and their counts."
+  domain: [BreachesStringFacet!]!
+  "Distinct identity status values and their counts."
+  status: [BreachesStringFacet!]!
+  "Distinct identity department values and their counts."
+  department: [BreachesStringFacet!]!
+  "Distinct employee type values and their counts."
+  employeeType: [BreachesStringFacet!]!
+  "Distinct isAdmin values and their counts."
+  isAdmin: [BreachesBooleanFacet!]!
+  "Distinct isStale values and their counts."
+  isStale: [BreachesBooleanFacet!]!
+  "Count of breaches with/without identities with MFA."
+  hasMfa: [BreachesBooleanFacet!]!
+  "Count of breaches with/without identities with passwordless MFA."
+  hasPasswordLessMfa: [BreachesBooleanFacet!]!
+  "Distinct primary MFA methods and their counts."
+  primaryMfaMethod: [BreachesStringFacet!]!
+  "Distinct countries and their counts."
+  country: [BreachesStringFacet!]!
+  "Count of breaches with/without linked identities."
+  hasIdentity: [BreachesBooleanFacet!]!
+  "Count of breaches with/without VIP identities."
+  isVip: [BreachesBooleanFacet!]!
+}
+
+"Describes the source of a Breach record."
+type BreachSource {
+  "The ID of the breach source."
+  id: String!
+  "The data source of the breach source."
+  source: String!
+  "The title of the breach source."
+  title: String!
+  "The description of the breach source."
+  description: String!
+  "The date the breach occurred."
+  breachDate: Time
+  "The date the breach leaked credentials."
+  leakedDate: Time
+  "Related URLs of the breach source."
+  relatedUrls: [String!]
+  "The date the BreachSource record was created."
+  createdAt: Time!
+  "The date the BreachSource record was last updated."
+  updatedAt: Time!
+}
+
+"Use for querying Breach records."
+input BreachesQuery {
+  "Used to query Breach records by breach sources."
+  breachSourceIDs: [ID!]
+  "Used to query Breach records by the identity ID."
+  identityIDs: [ID!]
+  "Used to query Breach records by the breach status."
+  breachStatus: [BreachStatus!]
+  "Used to query Breach records by the username the breach compromised."
+  usernames: [String!]
+  "Used to query Breach records by the type of password that the breach compromised."
+  passwordTypes: [BreachPasswordType!]
+  "Used to query Breach records by the domain that leaked the credentials."
+  domains: [String!]
+  "Used to query Breach records by the status of the linked identities, if available."
+  status: [String!]
+  "Used to query Breach records by the department of the linked identities, if available."
+  departments: [String!]
+  "Used to query Breach records whether the linked identities are admin or guest."
+  isAdmin: Boolean
+  "Used to query Breach records whether the linked identities are stale or not."
+  isStale: Boolean
+  "Used to query Breach records whether the linked identities have MFA or not."
+  hasMfa: Boolean
+  "Used to query Breach records whether the linked identities have passwordless MFA or not."
+  hasPasswordlessMfa: Boolean
+  "Used to query Breach records by the linked identities primary MFA methods."
+  primaryMfaMethods: [String!]
+  "Used to query Breach records by the linked identity employee types."
+  employeeTypes: [String!]
+  "Used to query Breach records by the linked identity countries."
+  countries: [String!]
+  "Used to query Breach records by the publishDate field."
+  publishDateRange: IdentityCompromiseTimeRange
+  "Used to query Breach records by the breachDate field."
+  breachDateRange: IdentityCompromiseTimeRange
+  "Used to perform a fuzzy search on Breach username, domain, and breach source."
+  fuzzy: String
+  "Used to query Breach records whether the breach has an associated identity or not."
+  hasIdentity: Boolean
+  "Used to query Breach records whether the linked identity is a VIP or not."
+  isVip: Boolean
+}
+
+"Container for describing a time range."
+input IdentityCompromiseTimeRange {
+  "The start time of the time range (inclusive)."
+  start: Time
+  "The end time of the time range (inclusive)."
+  end: Time
+}
+
+"Container for returning a list of Breach records."
+type BreachesResponse {
+  "The total number of records available."
+  total: Int64!
+  "The list of Breach records returned for the given query, paging, and sorting parameters."
+  breaches: [Breach!]!
+}
+
+"Used to describe the breach of an Identity."
+type Breach {
+  "The thirdparty ID of the breach. This coincides with the line number of where the breach appeared."
+  thirdpartyId: String!
+  "The date of the breach."
+  date: Time
+  "The source of the breach."
+  source: BreachSource!
+  "The domain of where the breach occurred."
+  domain: String!
+  "The username that was compromised."
+  username: String!
+  "Describes if the breach is currently active."
+  isActive: Boolean!
+  "Describes if the breach exposed the credential password in plaintext."
+  plaintextPassword: Boolean!
+  "Describes if the breach exposed the credential password hash."
+  hashPassword: Boolean!
+  "The date the breach was published."
+  publishDate: Time!
+  "The linked compromised identity of the breach."
+  identity: Identity
+  "The tenant of the Breach record."
+  tenant: TenantV4
+  "The date the Breach record was created."
+  createdAt: Time!
+  "The date the Breach record was last updated."
+  updatedAt: Time!
+  "If non-null, the date the breach became inactive."
+  inactiveAt: Time
+  "Masked Pssword is a UI safe string to display the password in the UI"
+  maskedPassword: String
+}
+
+"""
+Represents an identity provider that manages external identities.
+This type is federated and serves as a reference to identity provider
+data managed by another service.
+"""
+type IdentityProvider @key(fields: "id", resolvable: false) {
+  "The unique identifier of the identity provider."
+  id: ID!
+}
+
+"""
+Represents an external identity that can be compromised.
+This type is federated and extends the Identity type from the identities service
+to include icon and tags information.
+"""
+type Identity @key(fields: "externalId provider { id }") {
+  "The unique external identifier of the identity."
+  externalId: String!
+  "The provider managing this identity."
+  provider: IdentityProvider!
+}
+
+"""
+Represents a tenant entity in version 4 of the API.
+This type is used as an external reference and is not resolvable within this service.
+The tenant is identified by a unique ID and serves as a federated entity key.
+"""
+type TenantV4 @key(fields: "id", resolvable: false) {
+  "The unique identifier of the tenant."
+  id: ID!
+}
+
+"Represents VIP (Very Important Person) monitoring information for an identity"
+type VIP {
+  "The identity this VIP information is associated with"
+  identity: Identity!
+  "Array of email addresses associated with this VIP"
+  emails: [String!]!
+  "Array of phone numbers associated with this VIP"
+  phoneNumbers: [String!]!
+  "Array of social media handles associated with this VIP"
+  socialMedia: [String!]!
+  "Zip code associated with this VIP"
+  zipCode: String
+}
+
+"Input for querying VIP information. By default, returns all VIPs for the tenant."
+input VIPsQuery {
+  "External IDs of the identities to query VIP information for. If empty, returns all VIPs for the tenant."
+  externalIds: [String!]! @goTag(key: "validate", value: "required,max=100,dive,required,max=255")
+}
+
+"Response for querying VIP information"
+type VIPsQueryResponse {
+  "The VIP records that match the query"
+  vips: [VIP!]!
+  "The total number of VIP records that match the query"
+  total: Int64!
+}
+
+"Input for creating or updating VIP information"
+input VIPInput {
+  "The identity provider this VIP is associated with"
+  providerId: ID! @goTag(key: "validate", value: "required,uuid")
+  "External ID of the identity"
+  externalId: String! @goTag(key: "validate", value: "required,max=255")
+  "Array of email addresses associated with this VIP"
+  emails: [String!]! = [] @goTag(key: "validate", value: "required,unique,max=5,dive,required,email,max=255")
+  "Array of phone numbers associated with this VIP"
+  phoneNumbers: [String!]! = [] @goTag(key: "validate", value: "required,unique,max=5,dive,required,e164")
+  "Array of social media handles associated with this VIP"
+  socialMedia: [String!]! = [] @goTag(key: "validate", value: "required,unique,max=5,dive,required,max=255")
+  "Zip code associated with this VIP (nullable)"
+  zipCode: String @goTag(key: "validate", value: "omitnil,postalCode")
+}
+
+"Public queries"
+type Query {
+  "Returns compromised identities for the given query options"
+  breaches(query: BreachesQuery! = {}, sorting: BreachesSorting! = {}, paging: BreachesPaging! = {}): BreachesResponse!
+  "Returns aggregated counts per facet for the compromised identities query parameters. Restricted to the current tenant context."
+  breachesFacets(query: BreachesQuery! = {}): BreachesFacets!
+  "Get the identity compromise metrics for the given query options"
+  identityCompromiseMetrics(input: IdentityCompromiseMetricsQuery! = {}): IdentityCompromiseMetrics!
+  "Returns the currently monitored domains for identity compromise."
+  identityCompromiseMonitoredDomains: [String!]! @deprecated(reason: "Replaced with identityCompromiseDomains")
+  "Returns the potential compromise domains that can be monitored."
+  availableIdentityCompromiseDomains(limit: Int! = 25 @allowInt): [PotentialCompromiseDomain!]! @deprecated(reason: "Replaced with identityCompromiseDomains")
+  "Returns list domains available for monitoring"
+  identityCompromiseDomains(input: IdentityCompromiseDomainsQuery! = {}): IdentityCompromiseDomainsResponse! @hasPermission(object: "Integration", action: "read") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Returns VIP (Very Important Person) monitoring information for a specific identity.
+  Returns null if the identity is not configured as a VIP.
+  """
+  vipInfo(externalId: String!): VIP @hasPermission(object: "Integration", action: "read")
+  "Returns VIP (Very Important Person) monitoring information for multiple identities."
+  vipInfos(query: VIPsQuery!): VIPsQueryResponse! @hasPermission(object: "Integration", action: "read")
+}
+
+"Public mutations"
+type Mutation {
+  "Replaces the currently monitored domains with the provided list of domains. Max number of domains is 1000."
+  setIdentityCompromiseMonitoredDomains(domains: [String!]!): Boolean! @hasPermission(object: "Integration", action: "update") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  "Submit a new domain to be monitored for identity compromise."
+  submitIdentityCompromiseDomain(domain: String!): IdentityCompromiseDomain! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  "Verify the ownership of a domain that has been submitted for monitoring."
+  verifyIdentityCompromiseDomain(domain: String!): IdentityCompromiseDomain! @hasPermission(object: "Integration", action: "update") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Remove a domain from the list of available domains for identity compromise.
+  """
+  removeIdentityCompromiseDomain(domain: String!): Boolean! @hasPermission(object: "Integration", action: "delete") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Create or update VIP (Very Important Person) monitoring information for an identity.
+  This enables enhanced credential leak monitoring for high-value identities.
+  Returns true if the VIP information was successfully created or updated.
+  """
+  upsertVIP(vip: VIPInput!): Boolean! @hasPermission(object: "Integration", action: "create") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+  """
+  Remove VIP (Very Important Person) status from an identity.
+  This will stop enhanced monitoring for the specified identity.
+  Returns true if the VIP status was successfully removed. False if the identity was not a VIP.
+  """
+  deleteVIP(externalId: String!): Boolean! @hasPermission(object: "Integration", action: "delete") @hasService(anyOf: ["Identity Detection and Response", "Identity Detection and Response (Trial)"])
+}

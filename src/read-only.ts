@@ -125,6 +125,11 @@ export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "sophos_fusion_ai_defense_list_app_inventory", "sophos_fusion_ai_defense_list_user_inventory",
   "sophos_fusion_ai_defense_list_user_apps", "sophos_fusion_ai_defense_inventory_summary",
   "sophos_fusion_ai_defense_get_settings",
+  // fusion-identity.ts
+  "sophos_fusion_list_identities", "sophos_fusion_get_identity", "sophos_fusion_list_identity_findings",
+  "sophos_fusion_get_identity_finding", "sophos_fusion_get_identity_risk_trend",
+  "sophos_fusion_get_identity_risk_history", "sophos_fusion_list_identity_breaches",
+  "sophos_fusion_get_identity_posture_status", "sophos_fusion_list_identity_providers",
 ]);
 
 /**

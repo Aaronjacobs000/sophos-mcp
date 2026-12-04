@@ -1,0 +1,804 @@
+directive @key(fields: String!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @hasPermission(object: String!, action: String!) on FIELD_DEFINITION
+
+directive @entityResolver(multi: Boolean) on OBJECT
+
+"The Taegis Module a check belongs to, such as VDR, Identity, XDR, etc"
+enum CheckModule {
+  IDENTITY
+}
+
+"A timestamp type"
+scalar Time
+
+"A map type"
+scalar Map
+
+"A scalar for 64-bit integers"
+scalar Int64
+
+"Available fields on Checks for sorting"
+enum ChecksSort {
+  "Sort by the title of the check."
+  TITLE
+  "Sort by the module of the check."
+  MODULE
+  "Sort by the category of the check."
+  CATEGORY
+  "Sort by the published date of the check."
+  PUBLISHED
+  "Sort by the last modified date of the check."
+  LAST_MODIFIED
+}
+
+"Sort order for checks"
+enum FindingsSortOrder {
+  "Sort in ascending order."
+  ASC
+  "Sort in descending order."
+  DESC
+}
+
+"Parameters for sorting checks query"
+input ChecksSorting {
+  "What to sort results by. Default is by title."
+  sortBy: ChecksSort! = TITLE
+  "The order to sort results by. Default is ascending."
+  sortOrder: FindingsSortOrder! = ASC
+}
+
+"Parameters for filtering checks"
+input ChecksQuery {
+  "Restrict to checks that belong to these modules. If empty, all modules are included."
+  modules: [CheckModule!] = []
+  "Restrict to checks by tenant ignore state. If omitted, all ignore states are included."
+  ignoredStatus: CheckIgnoredStatusFacetValue
+  "Restrict to checks that apply to these provider types. If empty, all provider types are included."
+  providerTypes: [CheckProviderType!] = []
+  "Restrict to checks that have these tags. If empty, all tags are included."
+  tags: [String!] = []
+  "Restrict to checks that have these categories. If empty, all categories are included."
+  categories: [String!]
+  "Restrict to checks whose title contains this search string."
+  search: String
+  "Restrict to checks that have at least one of these severity labels."
+  severityLabel: [FindingSeverityLabel!]
+  "If true, include checks that are disabled."
+  allowDisabled: Boolean! = false
+  "If specified, only include checks that do or do not disable auto-resolution."
+  autoResolutionDisabled: Boolean
+  "If specified, only include checks that were published in this time range."
+  publishedRange: FindingTimeRange
+  "If specified, only include checks that were last modified in this time range."
+  modifiedRange: FindingTimeRange
+}
+
+"Response for a checks query"
+type ChecksQueryResponse {
+  "The total number of checks that match the query."
+  total: Int64!
+  "The checks that match the query."
+  checks: [Check!]!
+}
+
+"Aggregated counts for check facets"
+type CheckFacetsResponse {
+  "Counts for categories"
+  categories: [FindingStringFacet!]!
+  "Counts for tags"
+  tags: [FindingStringFacet!]!
+  "Counts for tenant ignore status"
+  ignoredStatuses: [CheckIgnoredStatusFacet!]!
+  "Counts for provider types"
+  providerTypes: [FindingProviderTypeFacet!]!
+  "Counts for severity labels"
+  severityLabel: [FindingSeverityFacet!]!
+  "Counts for whether auto-resolution is disabled"
+  autoResolutionDisabled: [FindingBoolFacet!]!
+  "Counts for published date buckets"
+  published: [CheckDateFacet!]!
+  "Counts for last modified date buckets"
+  lastModified: [CheckDateFacet!]!
+}
+
+"Tenant-scoped ignore state buckets for checks"
+enum CheckIgnoredStatusFacetValue {
+  ALL
+  IGNORED
+  UNIGNORED
+}
+
+"An aggregation of counts for checks by tenant ignore state"
+type CheckIgnoredStatusFacet {
+  "The ignore-state bucket"
+  value: CheckIgnoredStatusFacetValue!
+  "The count of checks in this bucket"
+  count: Int64!
+}
+
+"A check that is performed against a tenants environment to generate findings."
+type Check {
+  "Unique identifier for the check."
+  id: ID!
+  "The Taegis Module this check belongs to."
+  module: CheckModule!
+  "The provider type this check applies to."
+  providerType: CheckProviderType!
+  "Severity of the check. 0.0 is the lowest severity, 1.0 is the highest severity."
+  severity: Float!
+  "The severity label for the check."
+  severityLabel: FindingSeverityLabel!
+  "Title of the check."
+  title: String!
+  "Description of the check."
+  description: String!
+  "Details of the check. Contain additional information, like technical details. Optional."
+  details: String
+  "Risk explanation of the check. Optional."
+  risk: String
+  "Remediation steps for the check."
+  remediation: String!
+  "If the check is a recommended value issue, this is the default value for that configuration"
+  defaultValue: String
+  "If the check is a recommended value issue, this is the recommended value for that configuration"
+  recommendedValue: String
+  "The category/type of the check."
+  category: String!
+  "Any references to external documentation for the check."
+  references: [String!]!
+  "Tags associated with the check."
+  tags: [String!]!
+  "If the check is enabled."
+  enabled: Boolean!
+  "When this check was first published to SecureWorks."
+  published: Time!
+  "When this check was last modified or updated with additional details."
+  lastModified: Time!
+  "Whether the check is ignored for the current tenant context."
+  ignored: Boolean!
+  "Federated version of user who disabled the check."
+  ignoredBy: TDRUser
+  "When the check was ignored."
+  ignoredAt: Time
+  """
+  If true, findings belonging to this check will not automatically be resolved if they are no longer detected in a scan.
+  This is useful for time and window based checks that may only detect a specific finding for a limited time. Findings for
+  these checks should be manually resolved.
+  """
+  autoResolutionDisabled: Boolean!
+  "A time range, in days, to automatically resolve findings after. This is only checked if autoResolutionDisabled is true."
+  timeResolutionDays: Int64!
+  "Version of the check implementation."
+  version: String!
+}
+
+"Track changes on a check."
+type CheckHistory {
+  "Check ID"
+  id: ID!
+  "Version of the check implementation."
+  version: String!
+  "When the check was first ran"
+  firstRanAt: Time!
+  "When the check was last ran."
+  lastRanAt: Time
+}
+
+"Response for a check history"
+type CheckHistoryResponse {
+  "The total number of changes in the check history."
+  total: Int64!
+  "The history for the requested finding."
+  history: [CheckHistory!]!
+}
+
+"Paging input for queries"
+input FindingsPaging {
+  "The number of findings to return."
+  limit: Int64! = 50
+  "The offset to start returning findings from."
+  offset: Int64! = 0
+}
+
+"Available fields on Findings for sorting"
+enum FindingsSort {
+  "Sort by the UUID id of the finding."
+  ID
+  "Sort by when the finding was first detected."
+  FIRST_SEEN
+  "Sort by when the finding was last detected."
+  LAST_SEEN
+  "Sort by when the finding was last modified"
+  LAST_MODIFIED
+  "Sort by when the finding was closed."
+  CLOSED_AT
+  "Sort by the severity of the finding"
+  SEVERITY
+  "Sort by the confidence of the finding."
+  CONFIDENCE
+  "Sort by the status of the finding."
+  STATUS
+  "Sort by the UUID of the check_id the finding belongs to alphanumerically."
+  CHECK_ID
+  "Sort by the primary reference of the finding alphanumerically."
+  PRIMARY_REFERENCE
+  "Sort by the primary reference display name of the finding alphanumerically."
+  PRIMARY_REFERENCE_DISPLAY_NAME
+  "Sort by the title of the finding."
+  FINDING_TITLE
+  "Sort by the category of the finding."
+  CATEGORY
+}
+
+"Parameters for sorting findings query"
+input FindingsSorting {
+  "What to sort results by. Default is by severity."
+  sortBy: FindingsSort! = SEVERITY
+  "The order to sort results by. Default is descending."
+  sortOrder: FindingsSortOrder! = DESC
+}
+
+"Parameters for filtering findings"
+input FindingsQuery {
+  "Filters to findings that belong to at least one of these check categories. If empty, all checks are included."
+  categories: [String!] = []
+  "DO NOT USE, will be ignored. This input has been left in place to not break existing sdks"
+  severityRange: FindingsFloatRange! = {} @deprecated(reason: "Use severityLabel instead")
+  "Filters to findings that have at least one of these severities."
+  severityLabel: [FindingSeverityLabel!]
+  "Filters to findings that have a confidence within this range."
+  confidenceRange: FindingsFloatRange! = {}
+  "Filters to findings that were first detected in this time range. If null, all findings are included."
+  firstSeenRange: FindingTimeRange
+  "Filters to findings that were last detected in this time range. If null, all findings are included."
+  lastSeenRange: FindingTimeRange
+  "Filters to findings that were last modified in this time range. If null all findings are included."
+  lastModifiedRange: FindingTimeRange
+  "Filters to findings that have at least one of these references as their primary or other references."
+  references: [InputFindingsQueryReference!]
+  "Filters to findings that belong to at least one of these checkIds. If empty, all checks are included."
+  checks: [ID!]! = []
+  "Filters to findings that are in at least one of these statuses. If empty, all statuses are included."
+  statuses: [FindingStatus!] = []
+  "Filters to findings that match primary reference name. If empty, all findings are included."
+  primaryReferenceName: String
+  "Filters to findings that match text in some fields. If empty, all findings are included."
+  search: String
+  "Filters the findings to those that have one of these sources. If empty, all sources are included. If an entry is null, it will filter to findings with no source."
+  sources: [FindingSourceInput]
+  "Filters the findings to those whose checks target one of these provider types."
+  providerTypes: [CheckProviderType!]
+  "Filters the findings to those that have at least one of the reference derived types."
+  derivedTypes: [FindingReferenceDerivedType!]
+  "Filters the findings that are or not new. If empty, all findings are included."
+  isNew: Boolean
+}
+
+"Parameters to filter findings by reference."
+input InputFindingsQueryReference {
+  "The id for the reference."
+  id: String!
+  "Derived type of the reference."
+  derivedType: FindingReferenceDerivedType!
+}
+
+"An aggregation of counts for findings by some string value"
+type FindingStringFacet {
+  "The value of the facet."
+  value: String!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"Count of a value for a facet"
+type FindingBoolFacet {
+  "The boolean value"
+  value: Boolean!
+  "The count of findings with this value"
+  count: Int64!
+}
+
+"Standard date bucket ranges for check facets"
+enum CheckDateFacetRange {
+  "Items published or modified in the last 7 days"
+  LAST_7_DAYS
+  "Items published or modified in the last 14 days"
+  LAST_14_DAYS
+  "Items published or modified in the last 30 days"
+  LAST_30_DAYS
+}
+
+"An aggregation of counts for checks by date bucket"
+type CheckDateFacet {
+  "The date bucket"
+  value: CheckDateFacetRange!
+  "The count of checks in this bucket"
+  count: Int64!
+}
+
+"An aggregation of counts for findings by some source"
+type FindingSourceFacet {
+  "The value of the facet. If null, represents null/empty source."
+  value: FindingSource
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"An aggregation of counts for findings by status"
+type FindingStatusFacet {
+  "The value of the facet."
+  value: FindingStatus!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"An aggregation of counts for findings by severity"
+type FindingSeverityFacet {
+  "The value of the facet."
+  value: FindingSeverityLabel!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"An aggregation of counts for findings by check"
+type FindingCheckFacet {
+  "The check of the facet"
+  value: Check!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"An aggregation of counts for findings by derived type"
+type FindingDerivedTypeFacet {
+  "The value of the facet."
+  value: FindingReferenceDerivedType!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"An aggregation of counts for findings by provider type"
+type FindingProviderTypeFacet {
+  "The value of the facet."
+  value: CheckProviderType!
+  "The count of findings that have this value."
+  count: Int64!
+}
+
+"Aggregations of findings by different facets"
+type FindingFacetsResponse {
+  "Counts for categories."
+  categories: [FindingStringFacet!]!
+  "Counts for confidence ranges. Each entry corresponds to a severity level"
+  severityLabel: [FindingSeverityFacet!]!
+  "Count for findings by check model"
+  fullChecks: [FindingCheckFacet!]!
+  "DO NOT USE. Will always be empty. This has been deprecated and left here to not break old sdks."
+  checks: [FindingStringFacet!]! @deprecated(reason: "Use fullChecks instead")
+  "Counts for statuses"
+  statuses: [FindingStatusFacet!]!
+  "Counts for sources"
+  sources: [FindingSourceFacet!]!
+  "Counts for provider types"
+  providerTypes: [FindingProviderTypeFacet!]!
+  "Counts for derived types"
+  derivedTypes: [FindingDerivedTypeFacet!]!
+  "Counts for is new"
+  isNew: [FindingBoolFacet!]!
+}
+
+"Response for a findings query"
+type FindingsQueryResponse {
+  "The total number of findings that match the query."
+  total: Int64!
+  "The findings that match the query."
+  findings: [Finding!]!
+}
+
+"Key identifying a primary reference in findings queries."
+type FindingsQueryReferenceKey {
+  "The id of the reference."
+  id: String!
+  "The derived type of the reference."
+  derivedType: FindingReferenceDerivedType!
+}
+
+"Facet groups that can be requested for a findingFacetsByPrimaryReferences query."
+enum PrimaryReferenceFindingsFacetGroup {
+  "Severity-label histogram."
+  SEVERITY
+  "Status histogram."
+  STATUS
+  "Category histogram."
+  CATEGORY
+  "Provider-type histogram."
+  PROVIDER_TYPE
+}
+
+"Filter input for findingFacetsByPrimaryReferences."
+input FindingFacetsByPrimaryReferencesInput {
+  "Primary references to compute facets for; each entry is scoped to its own findings only. Maximum 1000 per request."
+  primaryReferences: [InputFindingsQueryReference!]!
+  "Optional filters applied to findings before faceting. Defaults to no additional filters."
+  query: FindingsQuery! = {}
+  "Facet groups to compute. Omit or pass [] for totals-only; only requested groups are populated, the rest are null."
+  facets: [PrimaryReferenceFindingsFacetGroup!] = []
+}
+
+"Facet counts for findings scoped to a single primary reference. Only the requested facet groups are non-null."
+type PrimaryReferenceFindingsFacets {
+  "The primary reference these facets belong to."
+  primaryReference: FindingsQueryReferenceKey!
+  "Total findings matching the query for this primary reference."
+  totalCount: Int64!
+  "Severity-label facets. Null unless SEVERITY was requested."
+  severityLabel: [FindingSeverityFacet!]
+  "Status facets. Null unless STATUS was requested."
+  statuses: [FindingStatusFacet!]
+  "Category facets. Null unless CATEGORY was requested."
+  categories: [FindingStringFacet!]
+  "Provider-type facets. Null unless PROVIDER_TYPE was requested."
+  providerTypes: [FindingProviderTypeFacet!]
+}
+
+"A range input for a float value"
+input FindingsFloatRange {
+  "Minimum value for the range, inclusive."
+  min: Float! = 0.0
+  "Maximum value for the range, inclusive."
+  max: Float! = 1.0
+}
+
+"A range input for a time value"
+input FindingTimeRange {
+  "Start time for the range, inclusive."
+  start: Time!
+  "End time for the range, exclusive."
+  end: Time!
+}
+
+"The logical type of a reference."
+enum FindingReferenceLogicalType {
+  "Unknown reference type"
+  UNKNOWN
+  "The reference is an identity."
+  IDENTITY
+  "The reference is an identity service principal (app)."
+  IDENTITY_SERVICE_PRINCIPAL
+  "The reference is an identity group."
+  IDENTITY_GROUP
+  "The reference is an identity device."
+  IDENTITY_DEVICE
+}
+
+"The derived type of a reference."
+enum FindingReferenceDerivedType {
+  "Unknown reference type"
+  UNKNOWN
+  "The reference is a user."
+  USER
+  "The reference is a device."
+  DEVICE
+  "The reference is an application."
+  APP
+  "The reference is a group."
+  GROUP
+  "The reference is an identity breach."
+  IDENTITY_BREACH
+  "The reference is a tenant. i.e. global configuration."
+  TENANT
+  "The reference is a domain."
+  DOMAIN
+  "The reference is an agent."
+  AGENT
+}
+
+"A reference to an external object within a finding."
+type FindingReference {
+  "The type of reference. E.g. Identity, Alert, Event, EntraConditionalAccessPolicy, etc"
+  type: String!
+  "The id for the type."
+  id: String!
+  "The logical type of the reference."
+  logicalType: FindingReferenceLogicalType!
+  "The derived type of the reference."
+  derivedType: FindingReferenceDerivedType!
+  "Optional display name for the reference. This is only populated for certain types of references."
+  displayName: String
+}
+
+"Severity levels for findings."
+enum FindingSeverityLabel {
+  "Informational severity level. [0.0-0.2)"
+  INFO
+  "Low severity level. [0.2-0.4)"
+  LOW
+  "Medium severity level. [0.4-0.6)"
+  MEDIUM
+  "High severity level. [0.6-0.8)"
+  HIGH
+  "Critical severity level. [0.8-1.0]"
+  CRITICAL
+}
+
+"A finding within a tenants environment that is associated with a check."
+type Finding {
+  """
+  Unique single ID for this finding for direct lookups. This is a primary key but another primary key is represented by
+  the primaryReference, checkId, and tenantId.
+  """
+  id: ID!
+  "Primary reference this finding relates to"
+  primaryReference: FindingReference!
+  "Other references this finding relates to."
+  otherReferences: [FindingReference!]!
+  "Tenant id the finding is associated with."
+  tenantId: String!
+  "Check results associated with the finding."
+  result: String
+  "Confidence that the finding is accurate. 0.0 is the lowest confidence, 1.0 is the highest confidence."
+  confidenceScore: Float!
+  "Severity of the finding. 0.0 is the lowest severity, 1.0 is the highest severity."
+  severity: Float!
+  "The severity label for the finding."
+  severityLabel: FindingSeverityLabel!
+  "Current status of the finding."
+  status: FindingStatus!
+  "Comments about the status if specified. Generally only available on DISMISSED findings when the dismisser provides it."
+  statusComments: String
+  "If the status comments were provided by a user, this is their user id."
+  statusCommentsUser: ID
+  "Federated version of the status comments user."
+  user: TDRUser
+  "When this finding was first detected in the environment."
+  firstSeen: Time!
+  "When this finding was last detected in the environment."
+  lastSeen: Time!
+  "When this finding state was last modified."
+  lastModified: Time!
+  "When this finding was closed."
+  closedAt: Time
+  "The check that this finding belongs to."
+  check: Check!
+  "If the finding is tagged with a source, this is the source."
+  source: FindingSource
+  "If the finding is new. Valid for 7 days. False when the check is ran the first time."
+  isNew: Boolean!
+  "The version of the check that was used to produce the finding."
+  checkVersion: String!
+  "Case IDs associated with this finding from Taegis case management."
+  caseIDs: [String!]!
+  "Detection IDs (alert resource IDs) associated with this finding."
+  detectionIDs: [String!]!
+}
+
+"Track changes on a finding."
+type FindingHistory {
+  "Unique identifier for a finding history entry"
+  id: Int64!
+  "Finding that the history entry is for"
+  findingId: ID!
+  "Tenant id the finding is associated with."
+  tenantId: String!
+  "Status before the change. Null for the first entry."
+  oldStatus: FindingStatus
+  "Status after the change"
+  newStatus: FindingStatus!
+  "Diff of the NEW and OLD rows with the fields omitted"
+  diff: Map!
+  "User that triggered the changes. Null when change made by the system."
+  updatedBy: TDRUser
+  "Timestamp when the history entry was created"
+  createdAt: Time!
+}
+
+"Response for a finding history"
+type FindingHistoryResponse {
+  "The total number of changes in the finding history."
+  total: Int64!
+  "The history for the requested finding."
+  history: [FindingHistory!]!
+}
+
+"Response for checkFindingsCount query."
+type CheckFindingsCountResponse {
+  "Checks and the count of their findings."
+  checks: [FindingsByCheck!]!
+  "The total number of checks that match the query."
+  total: Int64!
+}
+
+"A check and the count of its findings."
+type FindingsByCheck {
+  "The check."
+  check: Check!
+  "The count of findings for the check."
+  count: Int64!
+  "The accumulated severity of all the findings for the check."
+  severity: Float!
+  "The accumulated severity label of all the findings for the check."
+  severityLabel: FindingSeverityLabel!
+}
+
+"State of a finding."
+enum FindingStatus {
+  "The finding is open and has not been resolved."
+  OPEN
+  "The finding has been resolved."
+  RESOLVED
+  "The finding has been dismissed."
+  DISMISSED
+}
+
+"Label for a risk score category"
+enum FindingRiskLabel {
+  "Low risk level."
+  LOW
+  "Medium risk level."
+  MEDIUM
+  "High risk level."
+  HIGH
+  "Critical risk level."
+  CRITICAL
+}
+
+"Unit for time window sizes"
+enum FindingTimeWindowUnit {
+  "Daily interval"
+  DAY
+  "Weekly interval"
+  WEEK
+  "Monthly interval"
+  MONTH
+}
+
+"Input for finding risk over time query"
+input FindingRiskOverTimeInput {
+  "Unit for the time window size"
+  windowUnit: FindingTimeWindowUnit! = DAY
+  "The size of the window for each entry by. E.g. a unit of DAILY and scaleMultiplier of 7 would be a weekly window."
+  windowSize: Int64! = 1
+  "The time range to query over."
+  timeRange: FindingTimeRange
+}
+
+"Risk score entries over the given time window"
+type FindingRiskOverTime {
+  "Risk score entries over the given time window"
+  entries: [FindingRiskTimeEntry!]!
+  "Which module this risk is for."
+  module: CheckModule!
+}
+
+"A window of time and the risk score for that time window."
+type FindingRiskTimeEntry {
+  "The start of the time window."
+  intervalStart: Time!
+  "The end of the time window."
+  intervalEnd: Time!
+  "The average risk score for the time window."
+  risk: Float!
+  "The label for the risk score."
+  label: FindingRiskLabel!
+  "The max number of findings used to calculate the risk in the time window."
+  findingCount: Int64!
+}
+
+"Different types of sources for findings."
+enum FindingSourceType {
+  "The source is an identity provider from IDR."
+  IDENTITY_PROVIDER
+}
+
+"Different types of providers checks can target."
+enum CheckProviderType {
+  "The check applies to Microsoft Entra ID."
+  ENTRA
+  "The check applies to on-premises Active Directory."
+  ONPREM_AD
+  "The check applies to Taegis."
+  TAEGIS
+}
+
+"Source of a finding, this represents a datasource the finding is derived from, such as an identity provider in IDR."
+type FindingSource {
+  "The type of the source"
+  type: FindingSourceType!
+  "The id of the source"
+  id: String!
+  "If the source is resolvable in graphql, this is the resolved source, such as an identity provider for IDP sources."
+  resolved: ResolvedFindingSource
+}
+
+"Resolved source of a finding."
+union ResolvedFindingSource = IdentityProvider
+
+"Input for a finding source"
+input FindingSourceInput {
+  "The type of the source"
+  type: FindingSourceType!
+  "The id of the source"
+  id: String!
+}
+
+"Representation for overall risk of a tenant for a specific module."
+type FindingOverallRisk {
+  "The overall risk score, from 0 to 1."
+  risk: Float!
+  "Which module this risk is for."
+  module: CheckModule!
+  "Label for the overall risk."
+  label: FindingRiskLabel!
+  "Number of findings used to calculate the risk."
+  findingCount: Int64!
+  "How much the risk score has changed over the past 7 risk score calculations."
+  percentChange: Float!
+  "When the risk score was calculated."
+  calculatedAt: Time!
+}
+
+"Input for querying findings that have been changed over a specified time range."
+input FindingsChangedInput {
+  "The time range for which findings have changed over."
+  range: FindingTimeRange!
+  "Filters the findings to those that have one of these sources. If empty, all sources are included. If an entry is null, it will filter to findings with no source."
+  sources: [FindingSourceInput]
+}
+
+"A Taegis User"
+type TDRUser @key(fields: "id", resolvable: false) {
+  "The Taegis User ID, provided in the `https://missione/octolabs/io/sub` token claim."
+  id: ID!
+}
+
+"A configured identity provider that we are syncing identities against."
+type IdentityProvider @key(fields: "id", resolvable: false) {
+  "The unique identifier for this identity provider within Taegis"
+  id: ID!
+}
+
+"Public queries"
+type Query {
+  "Get a list of findings based on the query parameters. Restricted to the current tenant-context"
+  findings(query: FindingsQuery! = {}, sorting: FindingsSorting! = {}, paging: FindingsPaging! = {}): FindingsQueryResponse!
+  "Gets aggregated counts per facet for the findings based on the query parameters. Restricted to the current tenant-context."
+  findingFacets(query: FindingsQuery! = {}): FindingFacetsResponse!
+  "Get a specific finding by its id. Restricted to the current tenant-context."
+  finding(id: ID!): Finding
+  "Get a specific finding history by its id. Restricted to the current tenant-context."
+  findingHistory(id: ID!): FindingHistoryResponse!
+  """
+  Get a list of checks along with the count of their findings based on the query parameters. Restricted to the current
+  tenant-context. The checks will be sorted by the cumulative severity of their findings. Will not include any checks
+  that have no findings.
+  """
+  checkFindingsCount(query: ChecksQuery! = {}, paging: FindingsPaging! = {}): CheckFindingsCountResponse!
+  "Get a list of checks based on the query parameters."
+  checks(query: ChecksQuery! = {}, sorting: ChecksSorting! = {}, paging: FindingsPaging! = {}): ChecksQueryResponse!
+  "Gets aggregated counts per facet for checks based on the query parameters. Restricted to the current tenant-context."
+  checkFacets(query: ChecksQuery! = {}): CheckFacetsResponse!
+  "Get a specific check by its id."
+  check(id: ID!): Check
+  "Get a specific check history"
+  checkHistory(id: ID!): CheckHistoryResponse!
+  "Gets an overall risk score for the current tenant for the given module and source. Is source is null, the overall risk for all sources will be returned."
+  findingOverallRisk(module: CheckModule!, source: FindingSourceInput): FindingOverallRisk!
+  "Gets an overall risk score over time for the current tenant for the given module and source. Is source is null, the overall risk for all sources will be returned."
+  findingOverallRiskOverTime(module: CheckModule!, timeRange: FindingRiskOverTimeInput!, source: FindingSourceInput): FindingRiskOverTime!
+  "Gets findings that have had a state change over a specified time range."
+  findingsChanged(query: FindingsChangedInput!, sorting: FindingsSorting! = {}, paging: FindingsPaging! = {}): FindingsQueryResponse!
+  "Gets the requested facet-group counts per primary reference in a single batched query, each scoped to its own primary reference. Maximum 1000 references per request. Restricted to the current tenant-context."
+  findingFacetsByPrimaryReferences(input: FindingFacetsByPrimaryReferencesInput!): [PrimaryReferenceFindingsFacets!]!
+}
+
+"Public mutations"
+type Mutation {
+  "Set the status of a finding by its id. Restricted to the current tenant-context."
+  setFindingStatus(id: ID!, status: FindingStatus!, reason: String): Finding @hasPermission(object: "Integration", action: "update")
+  "Marks a check as ignored for a given tenant. Any existing findings will be hidden and new findings will not be generated."
+  ignoreCheck(id: ID!): Check @hasPermission(object: "Integration", action: "update")
+  """
+  Removes the ignore status for a check for a given tenant. Any existing findings will be shown and new findings will
+  be generated next time a check is run.
+  """
+  unignoreCheck(id: ID!): Check @hasPermission(object: "Integration", action: "update")
+}

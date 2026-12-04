@@ -10,7 +10,7 @@
 
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { SophosClient } from "../client/sophos-client.js";
+import { errorStatus, type SophosClient } from "../client/sophos-client.js";
 import type { TenantResolver } from "../client/tenant-resolver.js";
 import type { SophosPagedResponse } from "../types/sophos.js";
 import { itemTotal, jsonResult, withErrorHandling } from "./helpers.js";
@@ -452,9 +452,23 @@ Args:
 WARNING: This permanently removes the user from the directory. Their device
 associations and group memberships will be removed.
 
+Sophos refuses two kinds of user with 409 Conflict:
+  - A user synced from Active Directory: delete it in AD, and the next sync removes it.
+  - A user with a role assigned (an admin): remove the role first
+    (sophos_list_admin_role_assignments, then sophos_delete_admin_role_assignment), then delete the user.
+    In testing (05/12/2026) removing the last role, which also removes the
+    admin, did not clear the 409 ("Admin cannot be deleted"). If it persists,
+    delete the user in the Sophos Central console.
+
+Sophos answers 200 with deleted false when it can't find the user, so the tool
+reports "deleted" only when Sophos answers deleted: true.
+
 Args:
   - user_id (string): User ID to delete.
-  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.`,
+  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.
+
+Returns:
+  status "deleted", or "not_found" when Sophos answered deleted: false.`,
       inputSchema: {
         user_id: z.string().guid().describe("User ID to delete"),
         tenant_id: z
@@ -472,11 +486,29 @@ Args:
     },
     withErrorHandling(async ({ user_id, tenant_id }) => {
       const resolvedTenantId = tenantResolver.resolveTenantId(tenant_id);
-      await client.tenantRequest(
-        resolvedTenantId,
-        `/common/v1/directory/users/${user_id}`,
-        { method: "DELETE" }
-      );
+      let data: { deleted?: boolean };
+      try {
+        data = await client.tenantRequest<{ deleted?: boolean }>(
+          resolvedTenantId,
+          `/common/v1/directory/users/${user_id}`,
+          { method: "DELETE" }
+        );
+      } catch (error) {
+        if (errorStatus(error) === 409) {
+          throw new Error(
+            `Sophos refused to delete user ${user_id} (409 Conflict): the user is synced from Active Directory or is or was an admin. Delete an AD user in Active Directory and let the sync remove it. For an admin, remove the role first (sophos_list_admin_role_assignments, then sophos_delete_admin_role_assignment) and delete the user again; a former admin can stay refused afterwards, so it may need deleting in the Sophos Central console. (${error instanceof Error ? error.message : String(error)})`
+          );
+        }
+        throw error;
+      }
+      if (data.deleted !== true) {
+        return jsonResult({
+          status: "not_found",
+          user_id,
+          deleted: data.deleted ?? null,
+          message: `Sophos did not delete user ${user_id}: it answered deleted ${JSON.stringify(data.deleted ?? null)}, which it does when it can't find the user. Check the ID with sophos_list_users.`,
+        });
+      }
       return jsonResult({
         status: "deleted",
         user_id,

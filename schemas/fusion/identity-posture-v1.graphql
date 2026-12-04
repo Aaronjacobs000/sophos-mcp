@@ -1,0 +1,103 @@
+directive @hasPermission(object: String!, action: String!) on FIELD_DEFINITION
+
+directive @entityResolver(multi: Boolean) on OBJECT
+
+"Reports that can be generated for a provider"
+enum IdentityPostureReportType {
+  "On-Premises Active Directory Taegis report type"
+  AD_TAEGIS_REPORT
+  "Entra CA Optics report type"
+  ENTRA_CA_OPTICS_REPORT
+  "Entra Taegis report type"
+  ENTRA_TAEGIS_REPORT
+  "Entra Tenant Audit report type"
+  ENTRA_TENANT_AUDIT_REPORT
+  "Credential Compromise report type"
+  IDENTITY_COMPROMISE
+  "VIP Alert report type"
+  VIP_ALERT
+}
+
+"Report Statuses"
+enum IdentityPostureReportStatus {
+  "The report is in progress and has previous results"
+  RUNNING
+  "The report has results and is not currently running"
+  COMPLETE
+  "Report has never been ran and has no results."
+  NEVER_RAN
+  "The report is currently running and has no previous results."
+  FIRST_RUN
+}
+
+"An identity provider type"
+enum IdentityProviderType {
+  "Microsoft Entra ID"
+  ENTRA
+  "On-Premises Active Directory"
+  ONPREM_AD
+}
+
+"A report that can be ran"
+type IdentityPostureReportDefinition {
+  "Unique type of the report"
+  type: IdentityPostureReportType!
+  "What types of provider are supported for this report"
+  supportedProviderTypes: [IdentityProviderType!]!
+  "Summary of the report"
+  description: String!
+  "How frequently the report should be ran. Empty means the report should not be ran automatically. Ex: 1h, 1d, 1w, 1m"
+  defaultRunInterval: String!
+}
+
+"Output report for a provider"
+type IdentityPostureReportResult {
+  "Report definition"
+  definition: IdentityPostureReportDefinition!
+  "Id of IdP"
+  providerId: ID!
+  "The status of the report."
+  status: IdentityPostureReportStatus!
+  "The report data"
+  data: Map @deprecated(reason: "This is no longer tracked. Please use findings to see individual results")
+  "Optional summary of the report output"
+  summary: String @deprecated(reason: "This is no longer tracked. Please use findings")
+  "Metrics for the report."
+  metrics: IdentityPostureReportResultMetrics!
+}
+
+"Metrics for a posture report"
+type IdentityPostureReportResultMetrics {
+  "When the report was started. If null, the report has never been ran."
+  startTime: Time
+  "When the report was finished. If the report is still running and has no previous results, this will be null."
+  endTime: Time
+  "The number of attempts to generate the report"
+  attempts: Int64
+  "Any non-fatal errors that occurred while generating the report."
+  errors: [String!]!
+}
+
+"A timestamp type"
+scalar Time
+
+"A map type"
+scalar Map
+
+"A scalar for 64-bit integers"
+scalar Int64
+
+"Public queries"
+type Query {
+  """Gets the cached posture report for a configured identity provider."""
+  identityPosture(type: IdentityPostureReportType!, provider: ID): IdentityPostureReportResult!
+  """
+  Gets all the posture reports for a provider that have been previously ran. Note that the results will not include the raw data, use the identityPosture
+  query to get the raw data.
+  """
+  identityPostures(provider: ID): [IdentityPostureReportResult!]!
+  "Provides a list of all possible report types"
+  identityPostureTypes: [IdentityPostureReportDefinition!]!
+  "Gets the last time a report ran for a provider or tenant. If no provider is provided, it will be the last time a report ran for the tenant. If no report has ran, it will return null."
+  lastRanReportTime(provider: ID): Time
+}

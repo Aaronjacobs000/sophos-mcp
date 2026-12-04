@@ -130,14 +130,24 @@ export interface SophosEndpoint {
     status: string;
   }>;
   lastSeenAt?: string;
-  groupId?: string;
-  groupName?: string;
+  online?: boolean;
+  group?: { id?: string; name?: string };
   lockdown?: {
     status: string;
   };
   isolation?: {
     status: string;
   };
+  maintenanceMode?: SophosMaintenanceMode;
+}
+
+/** Endpoint API maintenance mode: desiredState is the request, actualState what the endpoint last reported. */
+export interface SophosMaintenanceMode {
+  supported: boolean;
+  desiredState?: boolean;
+  actualState?: boolean;
+  /** Applies to desiredState; omitted when desiredState is false. */
+  expiresAt?: string;
 }
 
 export interface SophosEndpointPage {

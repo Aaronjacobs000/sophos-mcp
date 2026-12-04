@@ -455,3 +455,236 @@ export interface AiDefenseTenantSettings {
   onboarding: { status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED"; selections: Record<string, unknown> | null };
   [field: string]: unknown;
 }
+
+// --- Identity, Identity Findings, Identity Posture and Dark Web Intelligence v1 ---
+
+export interface FusionIdentity {
+  externalId: string;
+  provider: { id: string; name?: string; type?: string } | null;
+  displayName: string;
+  givenName?: string;
+  surname?: string;
+  status: string;
+  title?: string | null;
+  department?: string | null;
+  emails?: string[];
+  userNames?: string[];
+  employeeType?: string | null;
+  createdAt?: string | null;
+  lastActiveAt?: string | null;
+  lastPasswordChangeAt?: string | null;
+  isAdmin: boolean;
+  isGuest: boolean;
+  hasMfa: boolean;
+  hasPasswordlessMfa: boolean;
+  primaryMfaMethod?: string;
+  isCompromised: boolean;
+  isVip: boolean;
+  isCloudOnly: boolean;
+  isAgent: boolean;
+  /** 0 to 1 */
+  riskScore?: number | null;
+  riskScoreSeverity: string;
+  icon: string;
+  tags?: string[];
+}
+
+export interface FusionIdentityDetail extends FusionIdentity {
+  phoneNumbers?: string[];
+  mfaMethods?: string[];
+  manager?: string | null;
+  ingestedAt?: string;
+  lastUpdated?: string;
+  country?: string | null;
+  region?: string | null;
+  city?: string | null;
+  usageLocation?: string | null;
+  officeLocation?: string | null;
+  onPremiseDomainName?: string | null;
+  onPremiseSamAccountName?: string | null;
+  onPremiseUserPrincipalName?: string | null;
+  externalLink?: string | null;
+  primaryEntity?: { label: string; id: string } | null;
+  riskScoreExplanations?: {
+    increases: Array<{ name: string; score: number }>;
+    lowers: Array<{ name: string; score: number }>;
+    lastUpdatedAt?: string | null;
+  } | null;
+}
+
+export interface FusionIdentityVip {
+  identity: { externalId: string; provider: { id: string } | null } | null;
+  emails?: string[];
+  phoneNumbers?: string[];
+  socialMedia?: string[];
+  zipCode?: string | null;
+}
+
+export interface FusionIdentitiesResponse {
+  identities: { total: number; identities: FusionIdentity[] };
+}
+
+export interface FusionIdentityResponse {
+  identity: FusionIdentityDetail | null;
+  vipInfo: FusionIdentityVip | null;
+}
+
+export interface FusionRiskScoreHistoryResponse {
+  riskScoreHistory: {
+    total: number;
+    entries: Array<{
+      intervalStart: string;
+      intervalEnd: string;
+      peakScore: number;
+      minScore: number;
+      avgScore: number;
+      percentChange: number | null;
+    }>;
+  };
+}
+
+export interface FusionIdentityProvider {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  primary?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  disabledAt?: string | null;
+  expiration?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface FusionIdentityProviderHealth {
+  provider: string;
+  health: string;
+  metadata?: Record<string, unknown> | null;
+  availableDirectorySources?: Array<{ id: string; domainName: string; status: string }> | null;
+}
+
+export interface FusionIdentityProvidersResponse {
+  identityProviders: FusionIdentityProvider[] | null;
+  identityProviderHealthStatuses: FusionIdentityProviderHealth[] | null;
+}
+
+export interface FusionFindingReference {
+  type: string;
+  id: string;
+  derivedType: string;
+  displayName?: string | null;
+}
+
+export interface FusionIdentityFinding {
+  id: string;
+  status: string;
+  /** 0 to 1 */
+  severity: number;
+  severityLabel: string;
+  confidenceScore: number;
+  isNew: boolean;
+  firstSeen: string;
+  lastSeen: string;
+  lastModified: string;
+  closedAt?: string | null;
+  statusComments?: string | null;
+  primaryReference: FusionFindingReference | null;
+  source?: { type: string; id: string } | null;
+  caseIDs?: string[];
+  detectionIDs?: string[];
+  check?: {
+    id: string;
+    title: string;
+    category?: string;
+    severityLabel?: string;
+    providerType?: string;
+    description?: string;
+    details?: string | null;
+    risk?: string | null;
+    remediation?: string;
+    references?: string[];
+    tags?: string[];
+    recommendedValue?: string | null;
+    defaultValue?: string | null;
+  } | null;
+}
+
+export interface FusionIdentityFindingDetail extends FusionIdentityFinding {
+  otherReferences?: FusionFindingReference[];
+  result?: string | null;
+  checkVersion?: string;
+}
+
+export interface FusionIdentityFindingsResponse {
+  findings: { total: number; findings: FusionIdentityFinding[] };
+}
+
+export interface FusionIdentityFindingResponse {
+  finding: FusionIdentityFindingDetail | null;
+  findingHistory: {
+    total: number;
+    history: Array<{
+      id: number;
+      oldStatus: string | null;
+      newStatus: string;
+      diff: unknown;
+      updatedBy: { id: string } | null;
+      createdAt: string;
+    }>;
+  } | null;
+}
+
+export interface FusionIdentityFindingStatus {
+  id: string;
+  status: string;
+  statusComments?: string | null;
+  lastModified?: string;
+  closedAt?: string | null;
+  check?: { title: string } | null;
+  primaryReference?: { displayName?: string | null } | null;
+}
+
+export interface FusionIdentityRiskTrendResponse {
+  findingOverallRisk: {
+    risk: number;
+    label: string;
+    findingCount: number;
+    percentChange: number;
+    calculatedAt: string;
+  } | null;
+  findingOverallRiskOverTime: {
+    entries: Array<{ intervalStart: string; intervalEnd: string; risk: number; label: string; findingCount: number }>;
+  } | null;
+}
+
+export interface FusionIdentityPostureReport {
+  providerId: string;
+  status: string;
+  definition: { type: string; description: string; supportedProviderTypes: string[]; defaultRunInterval: string };
+  metrics: { startTime: string | null; endTime: string | null; attempts: number | null; errors: string[] };
+}
+
+export interface FusionIdentityBreach {
+  thirdpartyId: string;
+  username: string;
+  domain: string;
+  isActive: boolean;
+  plaintextPassword: boolean;
+  hashPassword: boolean;
+  date?: string | null;
+  publishDate: string;
+  inactiveAt?: string | null;
+  identity: { externalId: string; provider: { id: string } | null } | null;
+  source: {
+    id: string;
+    source: string;
+    title: string;
+    description: string;
+    breachDate?: string | null;
+    leakedDate?: string | null;
+  } | null;
+}
+
+export interface FusionIdentityBreachesResponse {
+  breaches: { total: number; breaches: FusionIdentityBreach[] };
+}

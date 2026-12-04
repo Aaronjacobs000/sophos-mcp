@@ -32,6 +32,8 @@ const JOB = "starts a job on a device or sends it a request; no setting changes"
 const BLOCK = "adds a block or a protection, so it can only tighten";
 const ACCESS = "grants access to a user, admin, token or mailbox; additive, so not destructive by the spec";
 const DISABLED_CLONE = "the copy starts disabled; nothing that exists changes";
+const RESTORE =
+  "brings a deleted endpoint back with its own group and policy assignments (measured 05/12/2026); nothing active is changed or removed";
 
 /**
  * Reviewed: every write annotated destructiveHint false. Each only adds. An
@@ -99,6 +101,8 @@ const ADDITIVE_TOOLS = {
   sophos_request_mobile_device_logs: JOB,
   sophos_send_mobile_device_message: JOB,
   sophos_check_firmware_upgrade: "asks which firmware versions are available; changes nothing",
+  sophos_restore_endpoint: RESTORE,
+  sophos_bulk_restore_endpoints: RESTORE,
 };
 
 async function listAllTools() {
