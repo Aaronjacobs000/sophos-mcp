@@ -1,6 +1,6 @@
 {
   "name": "sophos-central-mcp-server",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "mcpName": "io.github.Aaronjacobs000/sophos-mcp",
   "files": [
     "dist",

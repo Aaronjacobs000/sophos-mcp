@@ -2,6 +2,13 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.1 (05/12/2026)
+
+- `sophos_delete_admin` and `sophos_delete_admin_role_assignment` reported success whatever Sophos answered. They now report deleted only when Sophos answers `deleted: true`, and explain a 404 (admin or assignment not found) and, for the admin, the 409 Sophos gives for the last Super Admin.
+- `sophos_delete_admin_role_assignment` says that removing an admin's last role deletes the admin as well (measured 05/12/2026; the directory user stays), reads the admin back, and reports `admin_still_exists`.
+- `sophos_set_endpoint_maintenance_mode` describes what an online endpoint showed (05/12/2026): it applied the request in about 17 seconds, and nothing else Sophos reports changed (health, services, tamper protection, Adaptive Attack Protection, isolation), with no alert or event. It stays marked destructive, since what changes inside the agent is not reported.
+- `scripts/fusion-smoke.mjs` runs the identity reads: providers, identities, one identity, risk history, findings, one finding (checking no masked password comes back), the risk trend, breaches and posture status. A tenant without ITDR passes with empty lists.
+
 ## 0.16.0 (05/12/2026)
 
 - Twelve identity tools for the four identity security GraphQL APIs released 03/12/2026 (Identity, Identity Findings, Identity Posture and Dark Web Intelligence, all v1), on the same Fusion endpoint and credential. Nine reads: `sophos_fusion_list_identities` (MFA, admin, guest, compromised, VIP, risk score, with filters), `sophos_fusion_get_identity` (with the risk score explanation and VIP record), `sophos_fusion_list_identity_findings`, `sophos_fusion_get_identity_finding` (check, remediation, result and status history), `sophos_fusion_get_identity_risk_trend` (the tenant's score now and over time), `sophos_fusion_get_identity_risk_history` (one identity, up to 30 days), `sophos_fusion_list_identity_breaches`, `sophos_fusion_get_identity_posture_status` (report status per provider) and `sophos_fusion_list_identity_providers` (with health). Three writes, annotated destructive and left out of read-only mode: `sophos_fusion_set_identity_finding_status`, `sophos_fusion_set_identity_vip` and `sophos_fusion_remove_identity_vip`. Each reads the state first and after.
