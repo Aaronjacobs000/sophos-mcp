@@ -49,7 +49,7 @@
  * the newest existing case or the detection search and detached again; no
  * existing case is modified.
  *
- * --write-ai-defense creates AI Defense policies named "ZZ Claude MCP test
+ * --write-ai-defense creates AI Defense policies named "ZZ Test MCP
  * <timestamp> ..." scoped to a made-up user, so they enforce on nobody: one from
  * the education-v1 starter template, one ENABLED, one with an empty scope (to
  * check that enabling it is refused). It updates, enables, disables, clones and
@@ -779,10 +779,10 @@ try {
   // --- AI Defense, policy writes on this run's own policies ---
   if (writeAiDefense) {
     const AID = "sophos_fusion_ai_defense_";
-    const prefix = `ZZ Claude MCP test ${stamp}`;
+    const prefix = `ZZ Test MCP ${stamp}`;
     const mine = [];
     // A made-up user: the policies enforce on nobody
-    const sensors = { endpoint: { enabled: true, scope: { users: [{ id: randomUUID(), name: "zz-claude-mcp-test-user" }] } } };
+    const sensors = { endpoint: { enabled: true, scope: { users: [{ id: randomUUID(), name: "zz-test-mcp-user" }] } } };
     const read = async (id) => (await call(`${AID}get_policy`, { ...scope, policy_id: id }, { silent: true })).json?.policy;
     const keep = (result, what) => {
       const policy = result.json?.policy;
