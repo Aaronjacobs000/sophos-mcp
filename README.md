@@ -452,7 +452,7 @@ Web profiles: setting `endpoint.web-control.web-profile-id` also sends `filter-b
 | `sophos_create_admin` | Create an admin account |
 | `sophos_delete_admin` | Delete an admin account |
 | `sophos_list_admin_role_assignments` | List admin's role assignments |
-| `sophos_add_admin_role_assignment` | Add role assignment to admin |
+| `sophos_add_admin_role_assignment` | Assign a role to admin (replaces its current role) |
 | `sophos_delete_admin_role_assignment` | Remove role assignment |
 | `sophos_get_admin_role_assignment` | Get specific role assignment |
 | `sophos_create_role` | Create an admin role |

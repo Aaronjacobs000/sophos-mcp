@@ -46,7 +46,6 @@ const ADDITIVE_TOOLS = {
   sophos_create_access_token: ACCESS,
   sophos_create_admin: ACCESS,
   sophos_create_role: NEW,
-  sophos_add_admin_role_assignment: ACCESS,
   sophos_create_partner_admin: ACCESS,
   sophos_create_partner_role: NEW,
   sophos_add_partner_admin_role_assignment: ACCESS,
@@ -229,6 +228,8 @@ test("writes that change or weaken a security control are destructive", async ()
     "sophos_update_tls_decryption_settings",
     "sophos_update_threat_feed_settings",
     "sophos_update_role",
+    // Sophos replaces the admin's existing role rather than adding one (measured 05/12/2026)
+    "sophos_add_admin_role_assignment",
     "sophos_update_exploit_mitigation_app",
     "sophos_update_local_site",
     "sophos_add_local_site",

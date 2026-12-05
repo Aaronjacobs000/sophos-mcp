@@ -241,7 +241,15 @@ Returns:
     "sophos_add_admin_role_assignment",
     {
       title: "Add Role Assignment to Admin",
-      description: `Add a role assignment to an administrator.
+      description: `Assign a role to an administrator, replacing the role the admin holds now.
+
+WARNING: this does not add a second role. A tenant admin holds one role, and
+Sophos replaces the existing assignment (the Common API reference says any
+existing assignment is overridden). Measured 05/12/2026 on a tenant admin with
+predefined roles: ReadOnly, then HelpDesk, then Admin; after each call the
+admin held only the new role, under a new assignment ID. Assigning the role
+the admin already holds is refused with a 400. Check the current role with
+sophos_list_admin_role_assignments first.
 
 Args:
   - admin_id (string): Admin ID.
@@ -249,7 +257,7 @@ Args:
   - tenant_id (string, optional): Tenant ID. Required for partner/org callers.
 
 Returns:
-  The created role assignment.`,
+  The new role assignment. The previous assignment no longer exists.`,
       inputSchema: {
         admin_id: z.string().guid().describe("Admin ID"),
         role_id: z.string().guid().describe("Role ID to assign"),
@@ -261,7 +269,7 @@ Returns:
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: true,
       },
