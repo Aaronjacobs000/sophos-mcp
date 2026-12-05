@@ -29,7 +29,12 @@
  *      policy activity, activities (list, cursor, get), app and user
  *      inventory, user apps, inventory summary, settings, and the not-found
  *      and both-windows refusals
- *   9. Classic: on a migrated tenant, the migration refusal on sophos_list_cases
+ *   9. Identity (ITDR): providers with health, identities (list and one),
+ *      findings (list and one, with no masked password in the output), the
+ *      tenant's risk trend, one identity's risk history, breaches, and posture
+ *      status. A tenant without ITDR answers with empty lists and notes, which
+ *      also pass.
+ *  10. Classic: on a migrated tenant, the migration refusal on sophos_list_cases
  *      and sophos_run_detections_query; otherwise sophos_list_cases, sophos_get_case,
  *      sophos_list_case_detections, sophos_get_case_detection,
  *      sophos_get_case_mitre_summary, sophos_list_case_impacted_entities
@@ -345,6 +350,40 @@ try {
   const summary = await call(`${AID}inventory_summary`, month, { quiet: true });
   check(summary.json?.summary?.apps?.totalApps === apps.json?.total, "AI Defense summary app count equals the app inventory total");
   await call(`${AID}get_settings`, scope, { quiet: true });
+
+  // Identity, Identity Findings, Identity Posture and Dark Web Intelligence GraphQL v1, read-only
+  const MASKED = /masked_?password|\*\*\*[0-9a-f]{2,}/i;
+  const providers = await call("sophos_fusion_list_identity_providers", scope, { quiet: true });
+  check(Array.isArray(providers.json?.providers), "identity providers listed");
+  const hasItdr = providers.json?.providers?.length > 0;
+  if (!hasItdr) console.log("\nNo identity providers: the tenant has no ITDR, so the identity reads should come back empty.");
+  const identities = await call("sophos_fusion_list_identities", { ...scope, limit: 3 }, { quiet: true });
+  check(typeof identities.json?.total === "number", "list_identities returns a total");
+  const person = identities.json?.identities?.[0];
+  if (person) {
+    const one = await call("sophos_fusion_get_identity", { ...scope, external_id: person.external_id, provider_id: person.provider_id }, { quiet: true });
+    check(one.json && "risk_score_explanation" in one.json && "vip" in one.json, "get_identity carries the risk explanation and VIP record");
+    const history = await call(
+      "sophos_fusion_get_identity_risk_history",
+      { ...scope, provider_id: person.provider_id, external_id: person.external_id, days: 7 },
+      { quiet: true }
+    );
+    check(typeof history.json?.total === "number", "get_identity_risk_history returns daily entries");
+  }
+  const findings = await call("sophos_fusion_list_identity_findings", { ...scope, statuses: ["OPEN"], limit: 3 }, { quiet: true });
+  check(typeof findings.json?.total === "number", "list_identity_findings returns a total");
+  const leak = await call("sophos_fusion_list_identity_findings", { ...scope, categories: ["CREDENTIAL_LEAK"], limit: 1 }, { quiet: true });
+  const findingId = leak.json?.findings?.[0]?.id ?? findings.json?.findings?.[0]?.id;
+  if (findingId) {
+    const finding = await call("sophos_fusion_get_identity_finding", { ...scope, finding_id: findingId }, { quiet: true });
+    check(finding.ok && !MASKED.test(finding.text), "get_identity_finding returns no masked password");
+  }
+  const trend = await call("sophos_fusion_get_identity_risk_trend", { ...scope, window_unit: "WEEK" }, { quiet: true });
+  check(trend.ok && (trend.json?.current !== null || /No identity risk score/.test(trend.json?.note ?? "")), "identity risk trend has a score or says why not");
+  const breaches = await call("sophos_fusion_list_identity_breaches", { ...scope, limit: 3 }, { quiet: true });
+  check(typeof breaches.json?.total === "number" && !MASKED.test(breaches.text), "list_identity_breaches returns a total and no masked password");
+  const posture = await call("sophos_fusion_get_identity_posture_status", scope, { quiet: true });
+  check(posture.json?.providers?.length === (providers.json?.providers?.length ?? 0), "posture status covers every identity provider");
 
   // --- Classic REST, read-only ---
   if (migrated) {

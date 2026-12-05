@@ -9,7 +9,7 @@
 
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { SophosClient } from "../client/sophos-client.js";
+import { errorStatus, type SophosClient } from "../client/sophos-client.js";
 import type { TenantResolver } from "../client/tenant-resolver.js";
 import type { SophosPagedResponse } from "../types/sophos.js";
 import { jsonResult, withErrorHandling } from "./helpers.js";
@@ -125,9 +125,16 @@ Returns:
 
 WARNING: This permanently removes the admin. They will lose all access.
 
+The directory user behind the admin stays. Sophos refuses to remove the last
+Super Admin (409) and answers 404 for an admin it can't find. The tool reports
+"deleted" only when Sophos answers deleted: true.
+
 Args:
   - admin_id (string): Admin ID to delete.
-  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.`,
+  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.
+
+Returns:
+  status "deleted", or "not_deleted" with what Sophos answered.`,
       inputSchema: {
         admin_id: z.string().guid().describe("Admin ID to delete"),
         tenant_id: z
@@ -145,11 +152,33 @@ Args:
     },
     withErrorHandling(async ({ admin_id, tenant_id }) => {
       const resolvedTenantId = tenantResolver.resolveTenantId(tenant_id);
-      await client.tenantRequest(
-        resolvedTenantId,
-        `/common/v1/admins/${admin_id}`,
-        { method: "DELETE" }
-      );
+      let data: { deleted?: boolean };
+      try {
+        data = await client.tenantRequest<{ deleted?: boolean }>(
+          resolvedTenantId,
+          `/common/v1/admins/${admin_id}`,
+          { method: "DELETE" }
+        );
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status === 404) {
+          throw new Error(`Admin ${admin_id} not found: the ID is wrong or the admin is already removed. Nothing was deleted.`);
+        }
+        if (status === 409) {
+          throw new Error(
+            `Sophos refused to remove admin ${admin_id} (409): it is the last Super Admin. Give another admin the SuperAdmin role first. (${error instanceof Error ? error.message : String(error)})`
+          );
+        }
+        throw error;
+      }
+      if (data.deleted !== true) {
+        return jsonResult({
+          status: "not_deleted",
+          admin_id,
+          deleted: data.deleted ?? null,
+          message: `Sophos did not confirm the delete (deleted: ${JSON.stringify(data.deleted ?? null)}). Check with sophos_get_admin.`,
+        });
+      }
       return jsonResult({
         status: "deleted",
         admin_id,
@@ -255,10 +284,20 @@ Returns:
       title: "Delete Admin Role Assignment",
       description: `Remove a role assignment from an administrator.
 
+WARNING: removing an admin's last role deletes the admin as well (measured
+05/12/2026): sophos_get_admin then answers 404. The directory user stays. The
+tool reads the admin back and says whether it still exists.
+
+Sophos answers 404 for an admin or assignment it can't find. The tool reports
+"deleted" only when Sophos answers deleted: true.
+
 Args:
   - admin_id (string): Admin ID.
   - assignment_id (string): Role assignment ID to remove.
-  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.`,
+  - tenant_id (string, optional): Tenant ID. Required for partner/org callers.
+
+Returns:
+  status "deleted" or "not_deleted", and admin_still_exists (false when that was the admin's last role, null when the read failed).`,
       inputSchema: {
         admin_id: z.string().guid().describe("Admin ID"),
         assignment_id: z.string().guid().describe("Role assignment ID to remove"),
@@ -277,16 +316,47 @@ Args:
     },
     withErrorHandling(async ({ admin_id, assignment_id, tenant_id }) => {
       const resolvedTenantId = tenantResolver.resolveTenantId(tenant_id);
-      await client.tenantRequest(
-        resolvedTenantId,
-        `/common/v1/admins/${admin_id}/role-assignments/${assignment_id}`,
-        { method: "DELETE" }
-      );
+      let data: { deleted?: boolean };
+      try {
+        data = await client.tenantRequest<{ deleted?: boolean }>(
+          resolvedTenantId,
+          `/common/v1/admins/${admin_id}/role-assignments/${assignment_id}`,
+          { method: "DELETE" }
+        );
+      } catch (error) {
+        if (errorStatus(error) === 404) {
+          throw new Error(
+            `Admin ${admin_id} or role assignment ${assignment_id} not found. Nothing was removed. List the admin's assignments with sophos_list_admin_role_assignments.`
+          );
+        }
+        throw error;
+      }
+      if (data.deleted !== true) {
+        return jsonResult({
+          status: "not_deleted",
+          admin_id,
+          assignment_id,
+          deleted: data.deleted ?? null,
+          message: `Sophos did not confirm the removal (deleted: ${JSON.stringify(data.deleted ?? null)}). Check with sophos_list_admin_role_assignments.`,
+        });
+      }
+      // Removing the last role removes the admin too
+      let adminStillExists: boolean | null = null;
+      try {
+        await client.tenantRequest(resolvedTenantId, `/common/v1/admins/${admin_id}`);
+        adminStillExists = true;
+      } catch (error) {
+        if (errorStatus(error) === 404) adminStillExists = false;
+      }
       return jsonResult({
         status: "deleted",
         admin_id,
         assignment_id,
-        message: `Role assignment ${assignment_id} removed from admin ${admin_id}.`,
+        admin_still_exists: adminStillExists,
+        message:
+          adminStillExists === false
+            ? `Role assignment ${assignment_id} removed. It was admin ${admin_id}'s last role, so the admin no longer exists; the directory user stays.`
+            : `Role assignment ${assignment_id} removed from admin ${admin_id}.`,
       });
     })
   );

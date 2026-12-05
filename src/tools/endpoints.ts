@@ -727,7 +727,11 @@ Returns:
 
 WARNING: Sophos does not document what maintenance mode changes on the device,
 so treat turning it on as a change to protection and turn it off when the work
-is done. Set expires_at so it ends on its own.
+is done. Set expires_at so it ends on its own. On an online Windows 11 endpoint
+(05/12/2026) the device applied it in about 17 seconds and reported nothing
+else changed: health, every service, tamper protection, Adaptive Attack
+Protection and isolation stayed as they were, and no alert or event was
+raised. What it changes inside the agent is not reported.
 
 Sophos records the request (desired_state) at once; actual_state is what the
 endpoint last reported and changes only when the endpoint applies the request,

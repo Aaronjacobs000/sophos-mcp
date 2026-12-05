@@ -16,6 +16,7 @@ import { SophosClient } from "../dist/client/sophos-client.js";
 import { FusionClient } from "../dist/client/fusion-client.js";
 import { registerEndpointTools, setRestoreReadBackDelays } from "../dist/tools/endpoints.js";
 import { registerDirectoryTools } from "../dist/tools/directory.js";
+import { registerAdminManagementTools } from "../dist/tools/admin-management.js";
 import { registerFusionIdentityTools } from "../dist/tools/fusion-identity.js";
 import { IDENTITY_BREACHES, IDENTITY_VIP } from "../dist/fusion/queries/identity-compromise.js";
 import { IDENTITY_FINDINGS } from "../dist/fusion/queries/identity-findings.js";
@@ -890,5 +891,70 @@ test("a failed read-back after an accepted write is reported, not turned into an
     assert.match(res.json.message, /The change was sent but reading it back failed/);
   } finally {
     await fusion.close();
+  }
+});
+
+// --- Admin delete and role removal (0.16.1) ---
+
+test("delete admin reports deleted only on deleted: true, and explains 404 and the last Super Admin 409", async () => {
+  const ADMIN = id(31);
+  let reply = { deleted: true };
+  const h = await restHarness(registerAdminManagementTools, () => reply);
+  try {
+    const ok = await h.call("sophos_delete_admin", { admin_id: ADMIN });
+    assert.deepEqual(h.calls[0], { method: "DELETE", path: `/common/v1/admins/${ADMIN}`, query: {}, body: undefined });
+    assert.equal(ok.json.status, "deleted");
+    reply = { deleted: false };
+    const no = await h.call("sophos_delete_admin", { admin_id: ADMIN });
+    assert.equal(no.isError, false);
+    assert.equal(no.json.status, "not_deleted");
+    assert.doesNotMatch(no.text, /has been deleted/);
+    reply = sophosError(404, "Not Found", "missing");
+    const missing = await h.call("sophos_delete_admin", { admin_id: ADMIN });
+    assert.equal(missing.isError, true);
+    assert.match(missing.text, /not found.*Nothing was deleted/);
+    reply = sophosError(409, "Conflict", "Can't remove last Super admin");
+    const last = await h.call("sophos_delete_admin", { admin_id: ADMIN });
+    assert.equal(last.isError, true);
+    assert.match(last.text, /last Super Admin/);
+  } finally {
+    await h.close();
+  }
+});
+
+test("removing a role checks the answer and says when it was the admin's last role", async () => {
+  const ADMIN = id(31);
+  const ASSIGNMENT = id(32);
+  let del = { deleted: true };
+  let admin = sophosError(404, "Not Found", "gone");
+  const h = await restHarness(registerAdminManagementTools, (method) => (method === "DELETE" ? del : admin));
+  try {
+    const tool = (await h.tools()).find((t) => t.name === "sophos_delete_admin_role_assignment");
+    assert.match(tool.description, /removing an admin's last role deletes the admin/);
+
+    const last = await h.call("sophos_delete_admin_role_assignment", { admin_id: ADMIN, assignment_id: ASSIGNMENT });
+    assert.equal(last.isError, false, last.text);
+    assert.deepEqual(h.calls.map((c) => [c.method, c.path]), [
+      ["DELETE", `/common/v1/admins/${ADMIN}/role-assignments/${ASSIGNMENT}`],
+      ["GET", `/common/v1/admins/${ADMIN}`],
+    ]);
+    assert.equal(last.json.status, "deleted");
+    assert.equal(last.json.admin_still_exists, false);
+    assert.match(last.json.message, /last role, so the admin no longer exists/);
+
+    admin = { id: ADMIN, roleAssignments: [{ id: id(33), roleId: id(34) }] };
+    const more = await h.call("sophos_delete_admin_role_assignment", { admin_id: ADMIN, assignment_id: ASSIGNMENT });
+    assert.equal(more.json.admin_still_exists, true);
+
+    del = { deleted: false };
+    const no = await h.call("sophos_delete_admin_role_assignment", { admin_id: ADMIN, assignment_id: ASSIGNMENT });
+    assert.equal(no.json.status, "not_deleted");
+
+    del = sophosError(404, "Not Found", "missing");
+    const missing = await h.call("sophos_delete_admin_role_assignment", { admin_id: ADMIN, assignment_id: ASSIGNMENT });
+    assert.equal(missing.isError, true);
+    assert.match(missing.text, /not found\. Nothing was removed/);
+  } finally {
+    await h.close();
   }
 });
