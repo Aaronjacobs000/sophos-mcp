@@ -2,6 +2,10 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.2 (05/12/2026)
+
+- `sophos_add_admin_role_assignment` is annotated `destructiveHint: true`. It was on the reviewed list of writes that only add, but Sophos replaces a tenant admin's existing role instead of adding a second one: the Common API reference says any existing assignment is overridden, and on 05/12/2026 a test admin given ReadOnly, then HelpDesk, then Admin held only the newest role after each call. The description says so, and that assigning the role the admin already holds is refused with a 400. Nothing the tool sends has changed.
+
 ## 0.16.1 (05/12/2026)
 
 - `sophos_delete_admin` and `sophos_delete_admin_role_assignment` reported success whatever Sophos answered. They now report deleted only when Sophos answers `deleted: true`, and explain a 404 (admin or assignment not found) and, for the admin, the 409 Sophos gives for the last Super Admin.
