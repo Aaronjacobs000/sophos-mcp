@@ -30,6 +30,8 @@ export interface SophosWhoamiResponse {
 
 export interface SophosTenant {
   id: string;
+  /** "Name shown as" in Sophos Central. Optional: not every tenant record carries it. */
+  showAs?: string;
   name: string;
   dataGeography: string;
   dataRegion: string;

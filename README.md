@@ -269,7 +269,7 @@ Two Fusion case writes, `createCase` and `addEvidenceToCase`, fail 74% of the ti
 
 | Tool | Description |
 |------|-------------|
-| `sophos_list_tenants` | List all managed tenants with IDs, names, and data regions (`offset` and `limit` page through them) |
+| `sophos_list_tenants` | List all managed tenants with IDs, names, and data regions (`offset` and `limit` page through them). Each tenant has its company `name` and `show_as`, the "Name shown as" in Sophos Central (null when it has none). `name_filter` matches the company name; set `match_on` to `show_as` or `either` to match the Name shown as instead or as well |
 | `sophos_create_tenant` | Create a new managed tenant |
 | `sophos_get_managed_tenant` | Get managed tenant details |
 | `sophos_list_partner_roles` | List partner-level roles |

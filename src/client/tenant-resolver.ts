@@ -17,6 +17,8 @@ import type {
 export interface TenantInfo {
   id: string;
   name: string;
+  /** The tenant's "Name shown as" (showAs), or null when the record has none. */
+  showAs: string | null;
   apiHost: string;
   dataRegion: string;
   dataGeography: string;
@@ -71,6 +73,7 @@ export class TenantResolver {
       this.tenantCache.set(data.id, {
         id: data.id,
         name: "self",
+        showAs: null,
         apiHost: data.apiHosts.dataRegion,
         dataRegion: "self",
         dataGeography: "unknown",
@@ -160,6 +163,7 @@ export class TenantResolver {
         this.tenantCache.set(tenant.id, {
           id: tenant.id,
           name: tenant.name,
+          showAs: typeof tenant.showAs === "string" && tenant.showAs.trim() !== "" ? tenant.showAs : null,
           apiHost: tenant.apiHost,
           dataRegion: tenant.dataRegion,
           dataGeography: tenant.dataGeography,
