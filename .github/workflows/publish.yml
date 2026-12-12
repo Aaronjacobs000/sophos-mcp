@@ -1,0 +1,176 @@
+name: Publish
+
+# Pushing a vX.Y.Z tag publishes that version to npm with trusted publishing
+# (OIDC, no token) and then to the MCP Registry with GitHub OIDC.
+# The npm trusted publisher for sophos-central-mcp-server names this file,
+# publish.yml, and no environment. Keep the filename, and keep the job without
+# an environment, or npm refuses the publish.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and mcp-publisher login github-oidc
+    env:
+      PACKAGE: sophos-central-mcp-server
+      SERVER_NAME: io.github.Aaronjacobs000/sophos-mcp
+      # No npm token anywhere in this job: npm publish authenticates with OIDC
+      # or stops with ENEEDAUTH. Never add a token secret.
+      NODE_AUTH_TOKEN: ""
+      NPM_MIN_VERSION: 11.5.1 # trusted publishing needs npm 11.5.1 or later
+      NPM_FALLBACK_VERSION: 11.21.3 # installed only if Node's bundled npm is older
+      # To upgrade mcp-publisher, change both lines. The SHA-256 of
+      # mcp-publisher_linux_amd64.tar.gz is in that release's
+      # registry_<version>_checksums.txt.
+      MCP_PUBLISHER_VERSION: v1.8.26
+      MCP_PUBLISHER_SHA256: 0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the main ancestry check needs history
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false # never cache in a release build
+
+      - name: Check the tag matches every version
+        run: |
+          node scripts/check-release-version.mjs "$GITHUB_REF_NAME"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Check the tagged commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error title=Tag not on main::$GITHUB_REF_NAME is not on main. Tag a commit on main."
+            exit 1
+          fi
+
+      - name: Make sure npm is ${{ env.NPM_MIN_VERSION }} or later
+        run: |
+          at_least() { [ "$(printf '%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]; }
+          if ! at_least "$(npm --version)" "$NPM_MIN_VERSION"; then
+            echo "npm $(npm --version) is older than $NPM_MIN_VERSION; installing npm@$NPM_FALLBACK_VERSION"
+            npm install -g "npm@$NPM_FALLBACK_VERSION"
+          fi
+          echo "node $(node --version), npm $(npm --version)"
+          at_least "$(npm --version)" "$NPM_MIN_VERSION"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test (offline, fetch is stubbed, no Sophos credentials)
+        run: npm test
+
+      - name: Install mcp-publisher ${{ env.MCP_PUBLISHER_VERSION }}
+        run: |
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          bin_dir="$RUNNER_TEMP/mcp-publisher-bin"
+          mkdir -p "$bin_dir"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/$archive"
+          echo "$MCP_PUBLISHER_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$bin_dir" mcp-publisher
+          echo "$bin_dir" >> "$GITHUB_PATH"
+          "$bin_dir/mcp-publisher" --version
+
+      - name: Validate server.json with the registry
+        run: mcp-publisher validate
+
+      - name: Check GitHub OIDC is available
+        run: |
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+            echo "::error title=No OIDC token::The job lacks id-token: write, so neither npm nor mcp-publisher can authenticate."
+            exit 1
+          fi
+
+      - name: Publish to npm (trusted publishing)
+        run: |
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/$PACKAGE/$VERSION")"
+          if [ "$code" = 200 ]; then
+            echo "::notice title=Already on npm::$PACKAGE@$VERSION is already on npm, so npm publish is skipped (a re-run?)."
+            exit 0
+          fi
+          status=0
+          npm publish || status=$?
+          # npm's debug log says whether the OIDC exchange worked; these lines carry no token.
+          for log in "$(npm config get cache)"/_logs/*-debug-0.log; do
+            if grep -q "verbose title npm publish" "$log"; then
+              grep -E "^[0-9]+ (silly|verbose) oidc " "$log" || true
+            fi
+          done
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=npm publish failed::npm publish exited $status. ENEEDAUTH means the OIDC exchange failed (see the oidc lines above): check the trusted publisher for $PACKAGE on npmjs.com (GitHub Actions, Aaronjacobs000/sophos-mcp, workflow publish.yml, no environment). This workflow has no token to fall back to."
+            exit "$status"
+          fi
+
+      - name: Wait for npm to serve the new version
+        run: |
+          for _ in $(seq 1 30); do
+            if curl --fail --silent "https://registry.npmjs.org/$PACKAGE/$VERSION" \
+              | jq -e --arg name "$SERVER_NAME" '.mcpName == $name' > /dev/null; then
+              echo "npm serves $PACKAGE@$VERSION with mcpName $SERVER_NAME"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::npm still does not serve $PACKAGE@$VERSION with mcpName $SERVER_NAME after 5 minutes"
+          exit 1
+
+      - name: Check whether the registry already has this version
+        id: registry
+        run: |
+          url="https://registry.modelcontextprotocol.io/v0/servers/$(jq -rn --arg name "$SERVER_NAME" '$name | @uri')/versions/$VERSION"
+          echo "REGISTRY_VERSION_URL=$url" >> "$GITHUB_ENV"
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' "$url")"
+          if [ "$code" = 200 ]; then
+            echo "::notice title=Already in the registry::$SERVER_NAME $VERSION is already in the MCP Registry, so mcp-publisher publish is skipped (a re-run?)."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to the MCP Registry (GitHub OIDC)
+        if: steps.registry.outputs.published != 'true'
+        run: mcp-publisher login github-oidc
+
+      - name: Publish to the MCP Registry
+        if: steps.registry.outputs.published != 'true'
+        run: mcp-publisher publish
+
+      - name: Confirm the registry lists this version as latest
+        run: |
+          for _ in $(seq 1 12); do
+            if curl --fail --silent "$REGISTRY_VERSION_URL" \
+              | jq -e '._meta["io.modelcontextprotocol.registry/official"].isLatest == true' > /dev/null; then
+              echo "The MCP Registry lists $SERVER_NAME $VERSION as latest"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The MCP Registry does not list $SERVER_NAME $VERSION as latest"
+          exit 1

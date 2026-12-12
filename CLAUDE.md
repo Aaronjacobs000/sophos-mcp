@@ -29,7 +29,20 @@ Credentials come from `user_config` (`sophos_client_id`, `sophos_client_secret`,
 
 ## MCP Registry
 
-`server.json` is the [MCP Registry](https://registry.modelcontextprotocol.io) entry, `io.github.Aaronjacobs000/sophos-mcp` (the case matches the GitHub login; the registry compares it exactly). `mcpName` in `package.json` must equal its `name`. Each release sets both `version` fields in `server.json` to the new version, publishes to npm first, then runs `mcp-publisher publish`. Its `description` is at most 100 characters and says the project is unofficial.
+`server.json` is the [MCP Registry](https://registry.modelcontextprotocol.io) entry, `io.github.Aaronjacobs000/sophos-mcp` (the case matches the GitHub login; the registry compares it exactly). `mcpName` in `package.json` must equal its `name`. Each release sets both `version` fields in `server.json` to the new version; the publish workflow publishes to npm first, then to the registry (see Releasing). Its `description` is at most 100 characters and says the project is unofficial.
+
+## Releasing
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/publish.yml`, which publishes to npm with trusted publishing (OIDC, provenance attached, no token) and then to the MCP Registry with `mcp-publisher login github-oidc`. Nothing is published from a local machine: no npm token, no local `npm publish`, no `mcp-publisher login github`. npm's trusted publisher for the package names GitHub Actions, `Aaronjacobs000/sophos-mcp`, workflow `publish.yml` and no environment, so renaming the file or giving the job an environment stops npm publishing.
+
+1. Bump the version: `npm version X.Y.Z --no-git-tag-version` (package.json and package-lock.json), both `version` fields in `server.json`, then `npm run build:mcpb` (writes the manifest version and packs `release/sophos-central-mcp-server-X.Y.Z.mcpb`). Add the `CHANGELOG.md` entry and run `npm test`.
+2. `node scripts/check-release-version.mjs vX.Y.Z` must pass. The workflow runs the same check, plus a check that the tag is on main, before it publishes anything.
+3. Commit (`chore: release X.Y.Z`) and push main.
+4. `git tag vX.Y.Z && git push origin vX.Y.Z`, then follow the run with `gh run watch` (or `gh run list --workflow publish.yml`).
+5. Confirm: `npm view sophos-central-mcp-server version` gives X.Y.Z, and `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Aaronjacobs000/sophos-mcp"` lists X.Y.Z with `isLatest: true`. The workflow's last step checks the registry too.
+6. Create the GitHub release on the tag as before, notes opening with the unofficial project line and the `.mcpb` from `release/` attached.
+
+A re-run skips npm or the registry when it already has the version, so re-running a run that failed at the registry step is safe. A re-run uses the workflow file at the tag: a fix to the workflow needs a new commit and tag. A tag that fails the version or main check published nothing; delete it (`git push --delete origin vX.Y.Z && git tag -d vX.Y.Z`), fix, and tag again. `mcp-publisher` is pinned in the workflow (`MCP_PUBLISHER_VERSION` and `MCP_PUBLISHER_SHA256`); an "invalid audience" error means it is too old for the registry, so update both.
 
 ## Naming
 
