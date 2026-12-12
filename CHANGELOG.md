@@ -2,6 +2,10 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.4 (13/12/2026)
+
+- Releases now publish from GitHub Actions. Pushing a `vX.Y.Z` tag runs `.github/workflows/publish.yml`, which publishes to npm with trusted publishing (OIDC, no token, with provenance) and then to the MCP Registry with GitHub OIDC. Before publishing it checks that the tag matches every version field and is on main. Nothing about the tools has changed.
+
 ## 0.16.3 (13/12/2026)
 
 - `sophos_list_tenants` returns each tenant's `show_as`, its "Name shown as" in Sophos Central (the Partner and Organization APIs' `showAs`), beside the company `name`. It is null when the tenant has none. The new optional `match_on` picks the name `name_filter` matches: `name` (the default), `show_as` or `either`. Left out, `name_filter` matches the company name as before, so a caller gets the same tenants, in the same order, with the same values, plus the new key. No other tool looks a tenant up by name (`tenant_id` is always an ID), so nothing else changes.
