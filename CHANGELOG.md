@@ -2,6 +2,13 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.3 (13/12/2026)
+
+- `sophos_list_tenants` returns each tenant's `show_as`, its "Name shown as" in Sophos Central (the Partner and Organization APIs' `showAs`), beside the company `name`. It is null when the tenant has none. The new optional `match_on` picks the name `name_filter` matches: `name` (the default), `show_as` or `either`. Left out, `name_filter` matches the company name as before, so a caller gets the same tenants, in the same order, with the same values, plus the new key. No other tool looks a tenant up by name (`tenant_id` is always an ID), so nothing else changes.
+- The Search tools carry Sophos's search limits and fair use guide (10/12/2026). `sophos_fusion_create_search` gives the limits per search (31 days, 60 minutes, 5 TB scanned per query run) and per tenant (100 concurrent query shares, 1,500 `createSearch` requests an hour and 2,000 per 12 hours, 5 TB scanned an hour), and the fair use rules: no bulk copying, mirroring or continuous collection, including searches split by time, host or schema that rebuild a dataset, and no log archives or general log dashboards. `sophos_fusion_get_search` says one status read per 500 ms, and `sophos_fusion_get_search_results` gives the credential's 5,000 page requests an hour and 7,000 per 12 hours. Nothing the tools send has changed.
+- The 10,000 row cap stays. The guide says 100,000 records per schema, but on 13/12/2026 a `filemod` search that matched 45,194 records still read a `total` of 10,000 and paged to exactly 10,000 rows, with nothing past that cursor, and a `forensicinfo` search (35,599 records) did the same. The descriptions give both numbers.
+- The `.mcpb` manifest description says 377 tools across 26 namespaces. It still said 362 across 25.
+
 ## 0.16.2 (05/12/2026)
 
 - `sophos_add_admin_role_assignment` is annotated `destructiveHint: true`. It was on the reviewed list of writes that only add, but Sophos replaces a tenant admin's existing role instead of adding a second one: the Common API reference says any existing assignment is overridden, and on 05/12/2026 a test admin given ReadOnly, then HelpDesk, then Admin held only the newest role after each call. The description says so, and that assigning the role the admin already holds is refused with a 400. Nothing the tool sends has changed.
