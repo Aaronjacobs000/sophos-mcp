@@ -17,6 +17,9 @@
  *   devices on two tenants), rebuilt from its last report.
  * - Results come back newest first, and a search returns at most 10,000 rows
  *   (an aggregate counted 16,098 where the rows search stopped at 10,000).
+ *   Sophos's search limits guide (11/12/2026) says 100,000 records per
+ *   schema; a filemod search re-measured on 13/12/2026 still stopped at
+ *   10,000 of 45,194.
  * - inventoryinfo also holds device_discovery events from the telemetry
  *   normalizer: another device the endpoint saw on its network, filed under
  *   the reporting endpoint's host_id. They are not snapshots, so the QL drops

@@ -275,7 +275,7 @@ test("the October 2026 tools: dash-free prose, destructive marks on the risky wr
   assert.equal(byName.get("sophos_fusion_get_search_results").inputSchema.properties.limit.maximum, 1000);
 });
 
-test("the search tools state the 10,000 row cap, and the create tool the discovery events in inventoryinfo", async () => {
+test("the search tools state the 10,000 row cap and Sophos's search limits, and the create tool the fair use rules and the discovery events in inventoryinfo", async () => {
   const { tools } = await listAllTools();
   const byName = new Map(tools.map((t) => [t.name, t]));
   for (const name of ["sophos_fusion_create_search", "sophos_fusion_get_or_create_search", "sophos_fusion_get_search_results"]) {
@@ -284,6 +284,25 @@ test("the search tools state the 10,000 row cap, and the create tool the discove
   }
   assert.match(byName.get("sophos_fusion_create_search").description, /A total of 10,000 means rows may be missing/);
   assert.match(byName.get("sophos_fusion_get_search_results").description, /total stops at 10,000/);
+  assert.match(
+    byName.get("sophos_fusion_get_search_results").description,
+    /5,000 searchResults requests per rolling hour and 7,000 per 12 hours/
+  );
+  assert.match(byName.get("sophos_fusion_get_search").description, /one status read per 500 ms/);
+  assert.match(byName.get("sophos_fusion_get_or_create_search").description, /Sophos limits and fair use rules as sophos_fusion_create_search/);
+  assert.match(
+    byName.get("sophos_fusion_create_search").description,
+    /Sophos documents 100,000 records per schema, but a search returns at most 10,000 rows/
+  );
+  assert.match(
+    byName.get("sophos_fusion_create_search").description,
+    /at most 31 days, runs at most 60 minutes and scans at most 5 TB per query run/
+  );
+  assert.match(
+    byName.get("sophos_fusion_create_search").description,
+    /100 concurrent query shares .*1,500 createSearch requests per rolling hour and 2,000 per 12 hours, and 5 TB scanned per rolling hour/
+  );
+  assert.match(byName.get("sophos_fusion_create_search").description, /Fair use: .*rebuild a dataset/s);
   assert.match(
     byName.get("sophos_fusion_create_search").description,
     /metadata\.event_code 'device_discovery', normalizer 'sophos-xdr-telemetry-normalizer'.*where normalizer != 'sophos-xdr-telemetry-normalizer'/

@@ -69,7 +69,11 @@ Asynchronous: poll sophos_fusion_get_search with the urn until status is COMPLET
 
 Working example: "${EXAMPLE_SEARCH_QUERY}". Set an explicit earliest, and project with | fields: an unprojected search returns hundreds of fields per row. hostname and enrichSummary are derived fields and cannot be named in | fields; keep host_id to get hostname.
 
-Row cap: a search returns at most 10,000 rows, newest first, and its total then reads 10,000 however many rows matched (an aggregate counted 69,323 behind one, 03/11/2026). A total of 10,000 means rows may be missing: count with | aggregate count, and narrow the time range or the where clause.
+Row cap: Sophos documents 100,000 records per schema, but a search returns at most 10,000 rows, newest first (measured 03/11/2026 and again 13/12/2026, when paging stopped at 10,000 of 45,194 matching rows). Its total then reads 10,000 however many rows matched. A total of 10,000 means rows may be missing: count with | aggregate count, and narrow the time range or the where clause.
+
+Sophos limits (search limits and fair use guide, 11/12/2026): a search covers at most 31 days, runs at most 60 minutes and scans at most 5 TB per query run. Per tenant: 100 concurrent query shares (a search over several schemas uses several), 1,500 createSearch requests per rolling hour and 2,000 per 12 hours, and 5 TB scanned per rolling hour. If a search hits a limit, narrow the time range or name the schema with from.
+
+Fair use: for targeted investigations, threat hunting and other defined security tasks. Do not use searches to copy, mirror, back up or continuously collect event data, including searches split by time, host or schema that together rebuild a dataset, or as a log archive, log dashboard or general analytics pipeline. Sophos may block a caller that does.
 
 Endpoint inventory: softwareinfo (installed applications), patchstate (installed OS patches, one row per KB) and inventoryinfo (device record). One snapshot per device per day, offline devices included, so check last seen with sophos_list_endpoints, or use sophos_fusion_endpoint_inventory, which does. Example: "from softwareinfo where product.name contains 'Chrome' earliest=-1d | fields host_id, device.hostname, product.name, product.version". inventoryinfo also holds device discovery events (metadata.event_code 'device_discovery', normalizer 'sophos-xdr-telemetry-normalizer'): a device the endpoint saw on its network, filed under the reporting endpoint's host_id, with the seen device's IP and MAC and no hostname or OS. Drop them with "where normalizer != 'sophos-xdr-telemetry-normalizer'", as sophos_fusion_endpoint_inventory does.
 
@@ -113,7 +117,7 @@ Returns:
 
 Measured 29/10/2026: a query with relative time bounds (earliest=-1h) starts a new search on every call; one with absolute bounds (earliest='2026-10-28T00:00:00Z' and latest='2026-10-28T01:00:00Z') returns the same search. A reused search is not a fresh run.
 
-Same QL rules and 10,000 row cap as sophos_fusion_create_search, for example "${EXAMPLE_SEARCH_QUERY}". Poll with sophos_fusion_get_search, read rows with sophos_fusion_get_search_results.
+Same QL rules, 10,000 row cap, Sophos limits and fair use rules as sophos_fusion_create_search, for example "${EXAMPLE_SEARCH_QUERY}". Poll with sophos_fusion_get_search, read rows with sophos_fusion_get_search_results.
 
 Args:
   - query (string): QL query.
@@ -151,7 +155,7 @@ Returns:
       title: "Get Fusion Data Lake Search Status",
       description: `Get a Sophos Fusion Data Lake search's status and diagnostics by its search URN.
 
-status is QUEUED, IN_PROGRESS or COMPLETE. COMPLETE means execution ended, not that it succeeded: outcome.success is ALL (every partition succeeded), PARTIAL or NONE, and outcome.errors holds the failed partitions' messages. errors holds non-fatal warnings about the query. Read the rows before expireTime.
+status is QUEUED, IN_PROGRESS or COMPLETE. Sophos allows one status read per 500 ms for the same search; every few seconds is enough. COMPLETE means execution ended, not that it succeeded: outcome.success is ALL (every partition succeeded), PARTIAL or NONE, and outcome.errors holds the failed partitions' messages. errors holds non-fatal warnings about the query. Read the rows before expireTime.
 
 Args:
   - urn (string): Search URN from sophos_fusion_create_search or sophos_fusion_get_or_create_search.
@@ -187,7 +191,9 @@ Returns:
 
 values is an array of JSON row objects; a row can omit a field or hold null, nested objects or lists. total counts the whole result set, not this page. Pass next_cursor back unchanged as cursor for the next page; there are no more pages when it is null.
 
-A search returns at most 10,000 rows, newest first, so total stops at 10,000 however many rows matched. A total of 10,000 means rows may be missing: count with | aggregate count, and narrow the query.
+A search returns at most 10,000 rows, newest first, so total stops at 10,000 however many rows matched (Sophos documents 100,000 per schema; 10,000 measured 13/12/2026). A total of 10,000 means rows may be missing: count with | aggregate count, and narrow the query.
+
+Each page is one request against the credential's 5,000 searchResults requests per rolling hour and 7,000 per 12 hours, so read with limit 1000 when you need many rows.
 
 include_fields adds field metadata (name, baseType for timestamp units and list or map shapes, logicalType, enumValues, originSchemaTypes). It is off by default because an unprojected search returns over 800 fields (about 150,000 characters measured), more than one response holds; project with | fields in the query first.
 
