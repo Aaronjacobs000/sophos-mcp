@@ -2,6 +2,13 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.5 (25/12/2026)
+
+- Eleven tools annotated `readOnlyHint: true` now say `false`, so a client that runs read-only tools without asking may ask before these. Ten of them start or create something. `sophos_run_detections_query`, `sophos_run_detection_groups_query`, `sophos_run_xdr_query`, `sophos_fusion_create_search`, `sophos_fusion_get_or_create_search` (when no search matches) and `sophos_fusion_endpoint_inventory` start query runs or searches in the tenant, and a Fusion search stays there for 30 days. `sophos_run_live_discover_query` runs a query on the tenant's devices, `sophos_export_firewall_config` starts an export job on the firewall, and `sophos_download_quarantine_attachment` and `sophos_download_post_delivery_attachment` start a download job. The eleventh, `sophos_get_ba_pricing`, is marked because it is a POST and it isn't clear that Sophos stores nothing. All 11 keep `destructiveHint: false`: they change and remove nothing that already exists.
+- Five of the 11 also said `idempotentHint: true` and now say `false`: the two attachment downloads, `sophos_fusion_get_or_create_search` and `sophos_fusion_endpoint_inventory`, where a repeat call can start another job or search, and `sophos_get_ba_pricing`, for the reason above.
+- No tool sends or returns anything different. Read-only mode already left these 11 out and keeps the same 186 tools; only the wording of its server instructions changes.
+- `test/tool-annotations.test.mjs` fails when a tool that read-only mode leaves out for this reason is annotated read-only. Before, it let them through.
+
 ## 0.16.4 (13/12/2026)
 
 - Releases now publish from GitHub Actions. Pushing a `vX.Y.Z` tag runs `.github/workflows/publish.yml`, which publishes to npm with trusted publishing (OIDC, no token, with provenance) and then to the MCP Registry with GitHub OIDC. Before publishing it checks that the tag matches every version field and is on main. Nothing about the tools has changed.
