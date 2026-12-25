@@ -23,19 +23,20 @@ const MULTI_TENANT =
   "Tenant tools need a tenant_id: sophos_list_tenants lists the tenants, and sophos_list_account_health compares their health.";
 
 const CALLER: Record<SophosIdType, string> = {
-  partner: `This connection uses a partner credential, so it reaches every tenant the partner manages. ${MULTI_TENANT}`,
-  organization: `This connection uses an organization credential, so it reaches every tenant in the organization. ${MULTI_TENANT}`,
+  partner: `This connection's partner credential reaches every tenant the partner manages. ${MULTI_TENANT}`,
+  organization: `This connection's organization credential reaches every tenant in the organization. ${MULTI_TENANT}`,
   tenant: "This connection uses a tenant credential, so every tool acts on that one tenant and tenant_id can be left out.",
 };
 
 const GROUPS =
   "sophos_fusion_ tools use the Sophos Fusion GraphQL APIs (cases, detections, Data Lake search, endpoint inventory, identities), " +
   "sophos_fusion_ai_defense_ tools cover AI Defense, and the other sophos_ tools use the Sophos Central REST APIs. " +
-  "On a tenant that has moved to Sophos Fusion, cases and detections come from the sophos_fusion_ tools; " +
+  "On a tenant moved to Sophos Fusion, cases and detections come from sophos_fusion_ tools; " +
   "sophos_fusion_list_case_reference_data reports the tenant type.";
 
 const WRITES =
-  "Read tools (list, get, search) come first. Write tools change the live tenant, so they suit a change the user has clearly asked for.";
+  "Read tools (list, get, search) come first. Write tools change the live tenant, so they suit changes the user clearly asked for. " +
+  "A question that needs a Data Lake search or detections query justifies starting one.";
 
 const READ_ONLY =
   "Read-only mode is on. Write tools, including those that only start a query run, search, or job, are not registered, " +

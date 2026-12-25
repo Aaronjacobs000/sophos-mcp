@@ -97,6 +97,17 @@ test("the instructions stay short, dash free and on the naming rules", () => {
   assert.doesNotMatch(serverInstructions({ idType: "tenant", readOnly: false }), /read-only/i);
 });
 
+test("a question that needs a search is reason to start one, said only with read-only mode off", () => {
+  const exception = "A question that needs a Data Lake search or detections query justifies starting one.";
+  for (const idType of CALLERS) {
+    const off = serverInstructions({ idType, readOnly: false });
+    // The other write tools, Live Discover among them, stay under the "clearly asked for" sentence
+    assert.ok(off.includes(`so they suit changes the user clearly asked for. ${exception}`), `${idType}: ${off}`);
+    const on = serverInstructions({ idType, readOnly: true });
+    assert.doesNotMatch(on, /justifies|clearly asked for/, `${idType}, read-only on`);
+  }
+});
+
 test("an unknown caller type gets the multi-tenant text, as src/index.ts registers the multi-tenant tools for it", () => {
   assert.equal(
     serverInstructions({ idType: "something-new", readOnly: false }),
