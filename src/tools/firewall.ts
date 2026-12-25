@@ -1018,7 +1018,7 @@ Args:
           .describe("Tenant ID. Required for partner/org callers."),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,

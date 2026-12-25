@@ -8,7 +8,9 @@
  * mutations its own registerTool block in src/tools sends. A change verb or a
  * PUT, PATCH or DELETE means destructive. Every other write annotated
  * destructiveHint false is named in ADDITIVE_TOOLS after review, so a new
- * write is destructive until someone has checked it only adds. No network.
+ * write is destructive until someone has checked it only adds. A tool in
+ * READ_ONLY_EXCLUDED starts or creates something, or might, so it must not say
+ * readOnlyHint true. No network.
  */
 
 import test from "node:test";
@@ -29,6 +31,8 @@ const CHANGE_VERBS = new Set([
 const NEW = "creates a new object; nothing that exists changes";
 const MEMBER = "adds beside what an existing object holds; nothing is replaced or removed";
 const JOB = "starts a job on a device or sends it a request; no setting changes";
+const QUERY = "starts a query run or a search, kept in the tenant; nothing that exists changes";
+const DOWNLOAD = "starts a job that prepares a download; the message and its attachments stay as they are";
 const BLOCK = "adds a block or a protection, so it can only tighten";
 const ACCESS = "grants access to a user, admin, token or mailbox; additive, so not destructive by the spec";
 const DISABLED_CLONE = "the copy starts disabled; nothing that exists changes";
@@ -102,6 +106,19 @@ const ADDITIVE_TOOLS = {
   sophos_check_firmware_upgrade: "asks which firmware versions are available; changes nothing",
   sophos_restore_endpoint: RESTORE,
   sophos_bulk_restore_endpoints: RESTORE,
+  // The tools in READ_ONLY_EXCLUDED: detections.ts, xdr.ts, live-discover.ts, fusion-search.ts, fusion-inventory.ts
+  sophos_run_detections_query: QUERY,
+  sophos_run_detection_groups_query: QUERY,
+  sophos_run_xdr_query: QUERY,
+  sophos_run_live_discover_query: JOB,
+  sophos_fusion_create_search: QUERY,
+  sophos_fusion_get_or_create_search: QUERY,
+  sophos_fusion_endpoint_inventory: QUERY,
+  // firewall.ts, email.ts, business-automation.ts
+  sophos_export_firewall_config: JOB,
+  sophos_download_quarantine_attachment: DOWNLOAD,
+  sophos_download_post_delivery_attachment: DOWNLOAD,
+  sophos_get_ba_pricing: "returns prices from a POST; Sophos documents no change to anything that exists, but it is not clear that it stores nothing",
 };
 
 async function listAllTools() {
@@ -200,17 +217,26 @@ test("a tool that sends PUT, PATCH or DELETE is neither read-only nor non-destru
   assert.deepEqual(wrong, []);
 });
 
-test("a read-only tool that POSTs or sends a Fusion mutation is a search or is excluded from read-only mode with a reason", async () => {
+test("a read-only tool that POSTs is a search, and none sends a Fusion mutation", async () => {
   const blocks = await sends();
   const wrong = (await listAllTools())
     .filter((t) => t.annotations.readOnlyHint === true)
     .filter((t) => {
       const { methods, mutations } = blocks.get(t.name);
-      if (READ_ONLY_EXCLUDED[t.name]) return false;
       return mutations.length > 0 || (methods.has("POST") && verb(t.name) !== "search");
     })
     .map((t) => t.name);
   assert.deepEqual(wrong, []);
+});
+
+test("every tool in READ_ONLY_EXCLUDED is annotated as a write that only adds", async () => {
+  const byName = new Map((await listAllTools()).map((t) => [t.name, t]));
+  assert.equal(Object.keys(READ_ONLY_EXCLUDED).length, 11);
+  for (const [name, reason] of Object.entries(READ_ONLY_EXCLUDED)) {
+    assert.equal(byName.get(name)?.annotations.readOnlyHint, false, `${name} is not read-only: ${reason}`);
+    assert.equal(byName.get(name).annotations.destructiveHint, false, `${name} is not destructive`);
+    assert.equal(byName.get(name).annotations.idempotentHint, false, `${name} can start or create something on every call`);
+  }
 });
 
 test("every write annotated destructiveHint false is reviewed in ADDITIVE_TOOLS", async () => {

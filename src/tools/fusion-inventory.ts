@@ -240,9 +240,9 @@ Returns:
         tenant_id: z.string().guid().optional().describe("Tenant ID. Required for partner/org callers."),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
-        idempotentHint: true,
+        idempotentHint: false,
         openWorldHint: true,
       },
     },

@@ -38,7 +38,7 @@ const WRITES =
   "Read tools (list, get, search) come first. Write tools change the live tenant, so they suit a change the user has clearly asked for.";
 
 const READ_ONLY =
-  "Read-only mode is on. Write tools, and reads that start a query run, search, or job, are not registered, " +
+  "Read-only mode is on. Write tools, including those that only start a query run, search, or job, are not registered, " +
   "and any request that could write is refused.";
 
 export function serverInstructions({ idType, readOnly }: InstructionOptions): string {

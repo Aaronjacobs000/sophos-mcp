@@ -174,7 +174,7 @@ Example SQL (OSquery):
           .describe("Target all endpoints in the tenant"),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,

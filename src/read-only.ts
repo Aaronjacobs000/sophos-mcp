@@ -133,9 +133,9 @@ export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Annotated readOnlyHint true but left out of read-only mode: each one makes
- * something that stays in the tenant or runs on a device, or it is not clear
- * that it doesn't.
+ * Tools that answer a question like a read but are annotated readOnlyHint
+ * false and left out of read-only mode: each one makes something that stays in
+ * the tenant or runs on a device, or it is not clear that it doesn't.
  */
 export const READ_ONLY_EXCLUDED: Readonly<Record<string, string>> = {
   sophos_run_detections_query: "creates a detections query run in the tenant",

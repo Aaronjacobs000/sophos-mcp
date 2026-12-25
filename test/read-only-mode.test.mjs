@@ -104,12 +104,13 @@ test("read-only mode registers the 186 classified read tools and no write tool",
   }
 });
 
-test("every tool annotated read-only is either classified as a read or excluded with a reason", async () => {
+test("the tools annotated read-only are exactly the classified reads, and every excluded tool is annotated as a write", async () => {
   const { tools } = await listTools({ readOnly: false });
   const annotatedRead = new Set(tools.filter((t) => t.annotations.readOnlyHint === true).map((t) => t.name));
-  const classified = new Set([...READ_ONLY_TOOLS, ...Object.keys(READ_ONLY_EXCLUDED)]);
-  assert.deepEqual([...annotatedRead].filter((n) => !classified.has(n)), [], "a new read tool must go in READ_ONLY_TOOLS or READ_ONLY_EXCLUDED");
-  assert.deepEqual([...classified].filter((n) => !annotatedRead.has(n)), [], "every classified tool exists and is annotated read-only");
+  const annotatedWrite = new Set(tools.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name));
+  assert.deepEqual([...annotatedRead].filter((n) => !READ_ONLY_TOOLS.has(n)), [], "a new read tool must go in READ_ONLY_TOOLS; one that starts or creates something is not a read");
+  assert.deepEqual([...READ_ONLY_TOOLS].filter((n) => !annotatedRead.has(n)), [], "every classified read exists and is annotated read-only");
+  assert.deepEqual(Object.keys(READ_ONLY_EXCLUDED).filter((n) => !annotatedWrite.has(n)), [], "every excluded tool exists and is annotated readOnlyHint false");
   for (const name of READ_ONLY_TOOLS) assert.equal(READ_ONLY_EXCLUDED[name], undefined, `${name} is not both read and excluded`);
   for (const reason of Object.values(READ_ONLY_EXCLUDED)) assert.doesNotMatch(reason, /[\u2013\u2014]/);
 });

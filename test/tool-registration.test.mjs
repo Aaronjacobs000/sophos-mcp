@@ -242,7 +242,7 @@ test("every Fusion case tool has a schema, annotations and dash-free prose", asy
     assert.doesNotMatch(tool.description, /[\u2013\u2014]/, `${tool.name} description has no en or em dash`);
   }
   const readOnly = tools.filter((t) => t.name.startsWith("sophos_fusion_") && t.annotations.readOnlyHint);
-  assert.equal(readOnly.length, 39, "thirty-nine Fusion tools are read-only");
+  assert.equal(readOnly.length, 36, "thirty-six Fusion tools are read-only");
 });
 
 test("the October 2026 tools: dash-free prose, destructive marks on the risky writes, read-only reads", async () => {
@@ -252,7 +252,7 @@ test("the October 2026 tools: dash-free prose, destructive marks on the risky wr
     const tool = byName.get(name);
     assert.doesNotMatch(tool.description, /[\u2013\u2014]/, `${name} description has no en or em dash`);
     assert.equal(typeof tool.annotations?.destructiveHint, "boolean", `${name} has destructiveHint`);
-    const read = /^sophos_(get|list|download)_/.test(name) || name.startsWith("sophos_fusion_");
+    const read = /^sophos_(get|list|download)_/.test(name) || /^sophos_fusion_get_search/.test(name);
     assert.equal(tool.annotations.readOnlyHint, read, `${name} readOnlyHint`);
   }
   for (const name of [
@@ -312,7 +312,7 @@ test("the search tools state the 10,000 row cap and Sophos's search limits, and 
 test("the endpoint inventory tool states the staleness and no-CVE caveats and caps its reads", async () => {
   const { tools } = await listAllTools();
   const tool = tools.find((t) => t.name === "sophos_fusion_endpoint_inventory");
-  assert.equal(tool.annotations.readOnlyHint, true);
+  assert.equal(tool.annotations.readOnlyHint, false, "it creates Data Lake searches");
   assert.equal(tool.annotations.destructiveHint, false);
   assert.deepEqual(tool.inputSchema.properties.schema.enum, ["softwareinfo", "patchstate", "inventoryinfo"]);
   assert.ok(tool.inputSchema.required.includes("schema"));

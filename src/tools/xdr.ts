@@ -68,7 +68,7 @@ Example SQL:
           .describe("Optional label for the query run"),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,

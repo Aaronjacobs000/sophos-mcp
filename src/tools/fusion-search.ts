@@ -88,7 +88,7 @@ Returns:
   next_step and the search: urn, status, outcome, queryText, searchPartitions (one per output schema), times including expireTime, metadata, hostnameMappings.`,
       inputSchema: queryInputSchema,
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,
@@ -128,9 +128,9 @@ Returns:
   next_step and the search, as sophos_fusion_create_search.`,
       inputSchema: queryInputSchema,
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
-        idempotentHint: true,
+        idempotentHint: false,
         openWorldHint: true,
       },
     },

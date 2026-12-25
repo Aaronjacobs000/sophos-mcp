@@ -415,7 +415,7 @@ Args:
         attachments: z.array(z.string()).optional().describe("Attachment names; all when omitted"),
         tenant_id: tenantIdSchema,
       },
-      annotations: READ,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ message_id, attachments, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);
@@ -593,7 +593,7 @@ Args:
         attachments: z.array(z.string()).optional().describe("Attachment names; all when omitted"),
         tenant_id: tenantIdSchema,
       },
-      annotations: READ,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     withErrorHandling(async ({ message_id, attachments, tenant_id }) => {
       const tenantId = tenantResolver.resolveTenantId(tenant_id);

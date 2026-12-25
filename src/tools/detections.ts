@@ -66,7 +66,7 @@ Returns:
           .describe('Sort by sensorGeneratedAt: "asc" or "desc" (default "desc")'),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,
@@ -258,7 +258,7 @@ Returns:
           .describe('Sort direction: "asc" or "desc" (default "desc")'),
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
         openWorldHint: true,
