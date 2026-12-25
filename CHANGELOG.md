@@ -2,6 +2,10 @@
 
 Notes for 0.13.1 and earlier are on the [GitHub releases page](https://github.com/Aaronjacobs000/sophos-mcp/releases).
 
+## 0.16.6 (26/12/2026)
+
+- The server instructions now say a question that needs a Data Lake search or detections query justifies starting one. The tools that start these have counted as writes since 0.16.5, and the instructions keep write tools for changes the user clearly asked for, so a model could hold back from a search it needed. The wording around it is a little shorter to stay within 150 words, and no tool has changed.
+
 ## 0.16.5 (25/12/2026)
 
 - Eleven tools annotated `readOnlyHint: true` now say `false`, so a client that runs read-only tools without asking may ask before these. Ten of them start or create something. `sophos_run_detections_query`, `sophos_run_detection_groups_query`, `sophos_run_xdr_query`, `sophos_fusion_create_search`, `sophos_fusion_get_or_create_search` (when no search matches) and `sophos_fusion_endpoint_inventory` start query runs or searches in the tenant, and a Fusion search stays there for 30 days. `sophos_run_live_discover_query` runs a query on the tenant's devices, `sophos_export_firewall_config` starts an export job on the firewall, and `sophos_download_quarantine_attachment` and `sophos_download_post_delivery_attachment` start a download job. The eleventh, `sophos_get_ba_pricing`, is marked because it is a POST and it isn't clear that Sophos stores nothing. All 11 keep `destructiveHint: false`: they change and remove nothing that already exists.

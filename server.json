@@ -6,13 +6,13 @@
     "url": "https://github.com/Aaronjacobs000/sophos-mcp",
     "source": "github"
   },
-  "version": "0.16.5",
+  "version": "0.16.6",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "sophos-central-mcp-server",
-      "version": "0.16.5",
+      "version": "0.16.6",
       "transport": {
         "type": "stdio"
       },
